@@ -1,0 +1,25 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: gopis-home:latest
+    container_name: gopis_home_app
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - JWT_SECRET=${JWT_SECRET:-changeme_in_production_jwt_secret_token}
+      - PROFESSOR_PASSWORD=${PROFESSOR_PASSWORD:-Professor@2026!}
+      - OWNER_PASSWORD=${OWNER_PASSWORD:-Owner@Root2026!}
+      - SUPABASE_URL=${SUPABASE_URL:-}
+      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY:-}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-}
+    volumes:
+      - gopis_home_data:/app/server/data
+
+volumes:
+  gopis_home_data:
+    driver: local

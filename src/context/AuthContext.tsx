@@ -1,0 +1,174 @@
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+
+export type UserRole = 'professor' | 'owner';
+
+export interface AuthUser {
+  id: string;
+  role: UserRole;
+  email: string;
+}
+
+interface AuthContextType {
+  user: AuthUser | null;
+  token: string | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  login: (role: UserRole, password: string) => Promise<{ success: boolean; error?: string }>;
+  logout: () => Promise<void>;
+  validateServerSession: () => Promise<boolean>;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const TOKEN_KEY = 'gopis_home_session_token';
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  /**
+   * Server-side Session Validation
+   * Never trusts local storage: Always validates cryptographic signature and expiry on the backend.
+   */
+  const validateServerSession = useCallback(async (): Promise<boolean> => {
+    const currentToken = localStorage.getItem(TOKEN_KEY);
+    if (!currentToken) {
+      setUser(null);
+      setToken(null);
+      setIsLoading(false);
+      return false;
+    }
+
+    try {
+      const response = await fetch('/api/auth/session', {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${currentToken}`,
+        },
+      });
+
+      if (!response.ok) {
+        // Token is invalid, expired, or forged
+        localStorage.removeItem(TOKEN_KEY);
+        setUser(null);
+        setToken(null);
+        setIsLoading(false);
+        return false;
+      }
+
+      const data = await response.json();
+      if (data.valid && data.user) {
+        setUser(data.user);
+        setToken(currentToken);
+        setIsLoading(false);
+        return true;
+      } else {
+        localStorage.removeItem(TOKEN_KEY);
+        setUser(null);
+        setToken(null);
+        setIsLoading(false);
+        return false;
+      }
+    } catch (err) {
+      console.error('[AuthContext] Session validation error:', err);
+      // In case of network error, do not trust untrusted storage
+      localStorage.removeItem(TOKEN_KEY);
+      setUser(null);
+      setToken(null);
+      setIsLoading(false);
+      return false;
+    }
+  }, []);
+
+  // Run server-side validation on app mount
+  useEffect(() => {
+    validateServerSession();
+  }, [validateServerSession]);
+
+  /**
+   * Password-Only Login
+   * Identity resolution happens securely on the backend.
+   */
+  const login = async (
+    role: UserRole,
+    password: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ role, password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        return {
+          success: false,
+          error: data.error || (role === 'owner' ? 'Incorrect owner password' : 'Incorrect professor password'),
+        };
+      }
+
+      // Store cryptographically signed session token
+      localStorage.setItem(TOKEN_KEY, data.token);
+      setToken(data.token);
+      setUser(data.user);
+
+      return { success: true };
+    } catch (err) {
+      console.error('[AuthContext] Login error:', err);
+      return { success: false, error: 'Authentication service unreachable.' };
+    }
+  };
+
+  /**
+   * Logout Functionality
+   * Calls server to blacklist token and clears local state.
+   */
+  const logout = async (): Promise<void> => {
+    const currentToken = token || localStorage.getItem(TOKEN_KEY);
+    if (currentToken) {
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${currentToken}`,
+          },
+        });
+      } catch (err) {
+        console.warn('[AuthContext] Server logout warning:', err);
+      }
+    }
+
+    localStorage.removeItem(TOKEN_KEY);
+    setUser(null);
+    setToken(null);
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        token,
+        isAuthenticated: !!user && !!token,
+        isLoading,
+        login,
+        logout,
+        validateServerSession,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = (): AuthContextType => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};

@@ -1,0 +1,13 @@
+node_modules
+dist
+build
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+*.log
+.system_generated
+coverage
+.DS_Store
+Thumbs.db
