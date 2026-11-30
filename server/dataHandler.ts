@@ -10,8 +10,8 @@ import {
   saveReflection,
   getReflections,
   evaluateAssessment,
-} from './db';
-import { validateSession } from './authService';
+} from './db.js';
+import { validateSession } from './authService.js';
 
 const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 const UPLOAD_DIR = isServerless

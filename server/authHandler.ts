@@ -1,5 +1,5 @@
 import { IncomingMessage, ServerResponse } from 'http';
-import { authenticateWithPassword, validateSession, revokeToken } from './authService';
+import { authenticateWithPassword, validateSession, revokeToken } from './authService.js';
 
 export async function handleAuthRequest(
   req: IncomingMessage,

@@ -3,13 +3,13 @@ import path from 'path';
 import crypto from 'crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { CURRICULUM_72_DAYS } from './curriculumData';
+import { CURRICULUM_72_DAYS } from './curriculumData.js';
 import {
   getEnrichedDayData,
   PRACTICAL_LABS_CATALOG,
   WEEKLY_ASSESSMENTS_CATALOG,
-} from './curriculumEnrichment';
-import { SEED_SKILLS_12 } from './phase6Seeds';
+} from './curriculumEnrichment.js';
+import { SEED_SKILLS_12 } from './phase6Seeds.js';
 
 const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 const DATA_DIR = isServerless

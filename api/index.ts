@@ -1,9 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { handleAuthRequest } from '../server/authHandler';
 
 /**
  * Vercel Serverless API Entrypoint
  * Routes all /api/auth/*, /api/db/*, and /api/storage/* requests in production.
+ * Uses dynamic imports inside try/catch so any module or runtime error returns structured JSON.
  */
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   try {
@@ -21,12 +21,13 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const targetUrl = req.url || '/';
 
     if (targetUrl.startsWith('/api/auth')) {
+      const { handleAuthRequest } = await import('../server/authHandler.js');
       const handled = await handleAuthRequest(req, res);
       if (handled) return;
     }
 
     if (targetUrl.startsWith('/api/db') || targetUrl.startsWith('/api/storage')) {
-      const { handleDataRequest } = await import('../server/dataHandler');
+      const { handleDataRequest } = await import('../server/dataHandler.js');
       const handled = await handleDataRequest(req, res);
       if (handled) return;
     }
@@ -43,8 +44,8 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     res.end(
       JSON.stringify({
         success: false,
-        error: 'Internal server error in API handler.',
-        detail: err?.message || String(err),
+        error: err?.message ? `API Error: ${err.message}` : 'Internal server error in API handler.',
+        detail: err?.stack ? String(err.stack).split('\n').slice(0, 3).join(' | ') : undefined,
       })
     );
   }
