@@ -32,8 +32,37 @@ ALTER TABLE IF EXISTS public.practical_labs
   ADD COLUMN IF NOT EXISTS starter_repo_url TEXT;
 
 -- 3. Enhance lab_submissions with evidence metadata
+DO $$
+BEGIN
+  -- Safely drop day_id if it was created with an incompatible type
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'lab_submissions' AND column_name = 'day_id'
+      AND data_type = 'text'
+  ) THEN
+    ALTER TABLE public.lab_submissions DROP COLUMN day_id CASCADE;
+  END IF;
+
+  -- Add day_id as UUID matching learning_days(id)
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'lab_submissions' AND column_name = 'day_id'
+  ) THEN
+    ALTER TABLE public.lab_submissions
+      ADD COLUMN day_id UUID REFERENCES public.learning_days(id) ON DELETE SET NULL;
+  END IF;
+EXCEPTION
+  WHEN OTHERS THEN
+    -- Fallback for environments where learning_days.id is TEXT
+    BEGIN
+      ALTER TABLE public.lab_submissions
+        ADD COLUMN IF NOT EXISTS day_id TEXT REFERENCES public.learning_days(id) ON DELETE SET NULL;
+    EXCEPTION
+      WHEN OTHERS THEN NULL;
+    END;
+END $$;
+
 ALTER TABLE IF EXISTS public.lab_submissions
-  ADD COLUMN IF NOT EXISTS day_id TEXT REFERENCES public.learning_days(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS code_link TEXT,
   ADD COLUMN IF NOT EXISTS implementation_notes TEXT,
   ADD COLUMN IF NOT EXISTS result_description TEXT;

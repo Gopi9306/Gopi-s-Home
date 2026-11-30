@@ -335,89 +335,112 @@ ALTER TABLE public.technical_notes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.doubts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.activity_logs ENABLE ROW LEVEL SECURITY;
 
--- Policy 1: Curriculum and Resources are publicly viewable by authenticated users (Owner & Professor)
+-- Policy 1: Curriculum and Resources are viewable by authenticated users (Owner & Professor)
+DROP POLICY IF EXISTS "Curriculum weeks viewable by all authenticated users" ON public.learning_weeks;
 CREATE POLICY "Curriculum weeks viewable by all authenticated users"
     ON public.learning_weeks FOR SELECT
     USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Curriculum days viewable by all authenticated users" ON public.learning_days;
 CREATE POLICY "Curriculum days viewable by all authenticated users"
     ON public.learning_days FOR SELECT
     USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Topics and resources viewable by all authenticated users" ON public.topics;
 CREATE POLICY "Topics and resources viewable by all authenticated users"
     ON public.topics FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Resources viewable by all authenticated users" ON public.resources;
 CREATE POLICY "Resources viewable by all authenticated users"
     ON public.resources FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Labs viewable by all authenticated users" ON public.practical_labs;
 CREATE POLICY "Labs viewable by all authenticated users"
     ON public.practical_labs FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Assessments viewable by all authenticated users" ON public.assessments;
 CREATE POLICY "Assessments viewable by all authenticated users"
     ON public.assessments FOR SELECT USING (auth.role() = 'authenticated');
 
 -- Policy 2: Student learning work is viewable by Professor and Owner
+DROP POLICY IF EXISTS "Projects viewable by authenticated users" ON public.projects;
 CREATE POLICY "Projects viewable by authenticated users"
     ON public.projects FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Skills viewable by authenticated users" ON public.skills;
 CREATE POLICY "Skills viewable by authenticated users"
     ON public.skills FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Technical notes viewable by authenticated users" ON public.technical_notes;
 CREATE POLICY "Technical notes viewable by authenticated users"
     ON public.technical_notes FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Doubts viewable by authenticated users" ON public.doubts;
 CREATE POLICY "Doubts viewable by authenticated users"
     ON public.doubts FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Reflections viewable by authenticated users" ON public.reflections;
 CREATE POLICY "Reflections viewable by authenticated users"
     ON public.reflections FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Submissions viewable by authenticated users" ON public.lab_submissions;
 CREATE POLICY "Submissions viewable by authenticated users"
     ON public.lab_submissions FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Assessment results viewable by authenticated users" ON public.assessment_results;
 CREATE POLICY "Assessment results viewable by authenticated users"
     ON public.assessment_results FOR SELECT USING (auth.role() = 'authenticated');
 
+DROP POLICY IF EXISTS "Activity logs viewable by authenticated users" ON public.activity_logs;
 CREATE POLICY "Activity logs viewable by authenticated users"
     ON public.activity_logs FOR SELECT USING (auth.role() = 'authenticated');
 
 -- Policy 3: Owner Mutation Rights (Owner has full CRUD)
+DROP POLICY IF EXISTS "Owner can update curriculum day status" ON public.learning_days;
 CREATE POLICY "Owner can update curriculum day status"
     ON public.learning_days FOR UPDATE
-    USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid()::text AND role = 'owner'));
+    USING (EXISTS (SELECT 1 FROM public.profiles WHERE id::text = (auth.uid())::text AND role = 'owner'));
 
+DROP POLICY IF EXISTS "Owner can manage projects" ON public.projects;
 CREATE POLICY "Owner can manage projects"
     ON public.projects FOR ALL
-    USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid()::text AND role = 'owner'));
+    USING (EXISTS (SELECT 1 FROM public.profiles WHERE id::text = (auth.uid())::text AND role = 'owner'));
 
+DROP POLICY IF EXISTS "Owner can manage skills" ON public.skills;
 CREATE POLICY "Owner can manage skills"
     ON public.skills FOR ALL
-    USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid()::text AND role = 'owner'));
+    USING (EXISTS (SELECT 1 FROM public.profiles WHERE id::text = (auth.uid())::text AND role = 'owner'));
 
+DROP POLICY IF EXISTS "Owner can manage notes" ON public.technical_notes;
 CREATE POLICY "Owner can manage notes"
     ON public.technical_notes FOR ALL
-    USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid()::text AND role = 'owner'));
+    USING (EXISTS (SELECT 1 FROM public.profiles WHERE id::text = (auth.uid())::text AND role = 'owner'));
 
+DROP POLICY IF EXISTS "Owner can manage doubts" ON public.doubts;
 CREATE POLICY "Owner can manage doubts"
     ON public.doubts FOR ALL
-    USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid()::text AND role = 'owner'));
+    USING (EXISTS (SELECT 1 FROM public.profiles WHERE id::text = (auth.uid())::text AND role = 'owner'));
 
+DROP POLICY IF EXISTS "Owner can manage reflections" ON public.reflections;
 CREATE POLICY "Owner can manage reflections"
     ON public.reflections FOR ALL
-    USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid()::text AND role = 'owner'));
+    USING (EXISTS (SELECT 1 FROM public.profiles WHERE id::text = (auth.uid())::text AND role = 'owner'));
 
+DROP POLICY IF EXISTS "Owner can submit lab evidence" ON public.lab_submissions;
 CREATE POLICY "Owner can submit lab evidence"
     ON public.lab_submissions FOR INSERT
-    WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid()::text AND role = 'owner'));
+    WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE id::text = (auth.uid())::text AND role = 'owner'));
 
 -- Policy 4: Professor Review Access (Professor can evaluate and submit review notes)
+DROP POLICY IF EXISTS "Professor can review submissions" ON public.lab_submissions;
 CREATE POLICY "Professor can review submissions"
     ON public.lab_submissions FOR UPDATE
-    USING (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid()::text AND role IN ('professor', 'owner')));
+    USING (EXISTS (SELECT 1 FROM public.profiles WHERE id::text = (auth.uid())::text AND role IN ('professor', 'owner')));
 
+DROP POLICY IF EXISTS "Professor can grade assessments" ON public.assessment_results;
 CREATE POLICY "Professor can grade assessments"
     ON public.assessment_results FOR INSERT
-    WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE id = auth.uid()::text AND role IN ('professor', 'owner')));
+    WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE id::text = (auth.uid())::text AND role IN ('professor', 'owner')));
 
 -- ==============================================================================
 -- STORAGE BUCKET POLICIES (evidence bucket)
@@ -436,11 +459,13 @@ ON CONFLICT (id) DO UPDATE SET
     allowed_mime_types = ARRAY['image/png', 'image/jpeg', 'image/webp'];
 
 -- Storage RLS: Public read access for practical evidence
+DROP POLICY IF EXISTS "Public Read Practical Evidence" ON storage.objects;
 CREATE POLICY "Public Read Practical Evidence"
     ON storage.objects FOR SELECT
     USING (bucket_id = 'evidence');
 
 -- Storage RLS: Owner upload only
+DROP POLICY IF EXISTS "Owner Upload Practical Evidence" ON storage.objects;
 CREATE POLICY "Owner Upload Practical Evidence"
     ON storage.objects FOR INSERT
     WITH CHECK (
