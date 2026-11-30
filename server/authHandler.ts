@@ -5,7 +5,8 @@ export async function handleAuthRequest(
   req: IncomingMessage,
   res: ServerResponse
 ): Promise<boolean> {
-  const url = req.url || '';
+  const rawUrl = req.url || '';
+  const url = rawUrl.split('?')[0];
 
   // Only handle /api/auth routes
   if (!url.startsWith('/api/auth')) {
@@ -110,6 +111,18 @@ export async function handleAuthRequest(
 }
 
 function parseJsonBody(req: IncomingMessage): Promise<any> {
+  const preParsed = (req as any).body;
+  if (preParsed !== undefined) {
+    if (typeof preParsed === 'string') {
+      return Promise.resolve(preParsed ? JSON.parse(preParsed) : {});
+    }
+    if (Buffer.isBuffer(preParsed)) {
+      const str = preParsed.toString('utf8');
+      return Promise.resolve(str ? JSON.parse(str) : {});
+    }
+    return Promise.resolve(preParsed ?? {});
+  }
+
   return new Promise((resolve, reject) => {
     let data = '';
     req.on('data', (chunk) => {

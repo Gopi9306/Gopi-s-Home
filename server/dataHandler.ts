@@ -13,7 +13,10 @@ import {
 } from './db';
 import { validateSession } from './authService';
 
-const UPLOAD_DIR = path.resolve(process.cwd(), 'server', 'data', 'uploads');
+const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const UPLOAD_DIR = isServerless
+  ? path.join('/tmp', 'gopis_home_uploads')
+  : path.resolve(process.cwd(), 'server', 'data', 'uploads');
 if (!fs.existsSync(UPLOAD_DIR)) {
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 }
@@ -1095,6 +1098,18 @@ export async function handleDataRequest(
 }
 
 function parseJsonBody(req: IncomingMessage): Promise<any> {
+  const preParsed = (req as any).body;
+  if (preParsed !== undefined) {
+    if (typeof preParsed === 'string') {
+      return Promise.resolve(preParsed ? JSON.parse(preParsed) : {});
+    }
+    if (Buffer.isBuffer(preParsed)) {
+      const str = preParsed.toString('utf8');
+      return Promise.resolve(str ? JSON.parse(str) : {});
+    }
+    return Promise.resolve(preParsed ?? {});
+  }
+
   return new Promise((resolve, reject) => {
     let data = '';
     req.on('data', (chunk) => {

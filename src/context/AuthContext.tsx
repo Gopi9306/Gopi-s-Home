@@ -103,6 +103,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         body: JSON.stringify({ role, password }),
       });
 
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        const text = await response.text().catch(() => '');
+        console.error('[AuthContext] Non-JSON login response:', response.status, text.slice(0, 200));
+        return {
+          success: false,
+          error: `Authentication endpoint error (HTTP ${response.status}). Check serverless API deployment.`,
+        };
+      }
+
       const data = await response.json();
 
       if (!response.ok || !data.success) {
@@ -120,7 +130,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: true };
     } catch (err) {
       console.error('[AuthContext] Login error:', err);
-      return { success: false, error: 'Authentication service unreachable.' };
+      const detail = err instanceof Error ? err.message : 'Network error';
+      return { success: false, error: `Authentication service unreachable (${detail}).` };
     }
   };
 

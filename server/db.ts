@@ -11,7 +11,10 @@ import {
 } from './curriculumEnrichment';
 import { SEED_SKILLS_12 } from './phase6Seeds';
 
-const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
+const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DATA_DIR = isServerless
+  ? path.join('/tmp', 'gopis_home_data')
+  : path.resolve(process.cwd(), 'server', 'data');
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
