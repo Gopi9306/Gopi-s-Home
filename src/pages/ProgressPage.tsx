@@ -121,6 +121,20 @@ export const ProgressPage: React.FC = () => {
         </div>
       )}
 
+      {daysCompleted === 0 && (
+        <div className="p-4 bg-[#FAFAFA] border border-[#111111] rounded-[6px] flex items-center gap-3">
+          <BarChart3 size={18} className="text-[#111111] shrink-0" />
+          <div className="text-xs text-[#404040]">
+            <p className="font-semibold text-[#111111]">
+              Your progress will appear here as you learn.
+            </p>
+            <p className="text-[#737373]">
+              0 of 72 days completed (0%). Complete lessons on the Learning Path to generate syllabus velocity analytics and competency metrics.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Primary 4 Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Metric 1: Overall Syllabus Completion */}
@@ -433,12 +447,17 @@ export const ProgressPage: React.FC = () => {
               <span>Portfolio Projects</span>
             </h2>
             <span className="text-xs font-mono text-[#737373]">
-              5 Flagship Deliverables
+              {projects.length} Deliverables
             </span>
           </div>
 
           <div className="space-y-3">
-            {projects.map((proj) => (
+            {projects.length === 0 ? (
+              <div className="p-8 text-center border border-[#E5E5E5] rounded-[6px] text-xs font-mono text-[#737373]">
+                No projects added yet.
+              </div>
+            ) : (
+              projects.map((proj) => (
               <div
                 key={proj.id}
                 className="p-3.5 bg-[#FFFFFF] border border-[#E5E5E5] rounded-[6px] space-y-2.5 hover:border-[#111111] transition-all"
@@ -500,7 +519,7 @@ export const ProgressPage: React.FC = () => {
                   )}
                 </div>
               </div>
-            ))}
+            )))}
           </div>
         </div>
       </div>
@@ -601,7 +620,7 @@ export const ProgressPage: React.FC = () => {
 
           {history.length === 0 ? (
             <div className="p-8 text-center border border-[#E5E5E5] rounded-[6px] text-xs font-mono text-[#737373]">
-              No historical milestones logged yet.
+              No activity yet
             </div>
           ) : (
             <div className="relative pl-6 space-y-4 border-l border-[#111111]">
@@ -640,7 +659,7 @@ export const ProgressPage: React.FC = () => {
 
           {activities.length === 0 ? (
             <div className="p-8 text-center border border-[#E5E5E5] rounded-[6px] text-xs font-mono text-[#737373]">
-              No database activity events recorded.
+              No activity yet
             </div>
           ) : (
             <div className="space-y-2.5">

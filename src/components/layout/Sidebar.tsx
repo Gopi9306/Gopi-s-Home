@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
+  LucideIcon,
   Home,
   Map,
   Terminal,
@@ -19,14 +20,21 @@ interface SidebarProps {
   className?: string;
 }
 
-export const MAIN_NAV_ITEMS = [
+export interface NavItem {
+  name: string;
+  path: string;
+  icon: LucideIcon;
+  badge?: string;
+}
+
+export const MAIN_NAV_ITEMS: NavItem[] = [
   { name: 'Home', path: '/home', icon: Home },
-  { name: 'Learning Path', path: '/learning-path', icon: Map, badge: 'W04' },
-  { name: 'Practical Labs', path: '/practical-labs', icon: Terminal, badge: '14/36' },
+  { name: 'Learning Path', path: '/learning-path', icon: Map },
+  { name: 'Practical Labs', path: '/practical-labs', icon: Terminal },
   { name: 'Projects', path: '/projects', icon: FolderGit2 },
   { name: 'My Skills', path: '/my-skills', icon: Award },
   { name: 'My Notes', path: '/my-notes', icon: FileText },
-  { name: 'Progress', path: '/progress', icon: BarChart3, badge: '29%' },
+  { name: 'Progress', path: '/progress', icon: BarChart3 },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({ className = '' }) => {

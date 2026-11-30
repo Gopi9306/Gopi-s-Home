@@ -180,6 +180,20 @@ export const MySkillsPage: React.FC = () => {
         </div>
       </div>
 
+      {averageProficiency === 0 && (
+        <div className="p-4 bg-[#FAFAFA] border border-[#111111] rounded-[6px] flex items-center gap-3">
+          <Award size={18} className="text-[#111111] shrink-0" />
+          <div className="text-xs text-[#404040]">
+            <p className="font-semibold text-[#111111]">
+              Your skills will appear as you complete practical work.
+            </p>
+            <p className="text-[#737373]">
+              All 12 technical domains start unassessed at 0%. Complete practical labs and record verified hands-on execution to evaluate technical proficiency.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Notifications */}
       {successMsg && (
         <div className="p-3.5 bg-[#FFFFFF] border border-[#111111] rounded-[6px] text-xs font-mono text-[#111111] flex items-center gap-2 animate-fadeIn">
@@ -258,17 +272,17 @@ export const MySkillsPage: React.FC = () => {
 
                     <Badge
                       variant={
-                        skill.proficiency_level === 'Advanced'
+                        skill.proficiency_percentage === 0
+                          ? 'outline'
+                          : skill.proficiency_level === 'Advanced'
                           ? 'solid'
                           : skill.proficiency_level === 'Intermediate'
                           ? 'subtle'
-                          : skill.proficiency_level === 'Basic'
-                          ? 'outline'
                           : 'code'
                       }
                       size="sm"
                     >
-                      {skill.proficiency_level}
+                      {skill.proficiency_percentage === 0 ? 'Not started' : skill.proficiency_level}
                     </Badge>
                   </div>
 

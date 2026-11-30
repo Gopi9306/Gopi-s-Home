@@ -556,7 +556,9 @@ export const MyNotesPage: React.FC = () => {
           ) : filteredNotes.length === 0 ? (
             <div className="p-12 text-center border border-[#E5E5E5] rounded-[6px] bg-[#FFFFFF]">
               <FileText size={28} className="mx-auto text-[#737373] mb-3" />
-              <p className="text-sm font-medium text-[#111111]">No technical notes match your query.</p>
+              <p className="text-sm font-medium text-[#111111]">
+                {notes.length === 0 ? 'No notes added yet.' : 'No technical notes match your query.'}
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -673,7 +675,9 @@ export const MyNotesPage: React.FC = () => {
           ) : filteredDoubts.length === 0 ? (
             <div className="p-12 text-center border border-[#E5E5E5] rounded-[6px] bg-[#FFFFFF]">
               <HelpCircle size={28} className="mx-auto text-[#737373] mb-3" />
-              <p className="text-sm font-medium text-[#111111]">No doubts recorded under this filter.</p>
+              <p className="text-sm font-medium text-[#111111]">
+                {doubts.length === 0 ? 'No notes added yet.' : 'No doubts recorded under this filter.'}
+              </p>
             </div>
           ) : (
             <div className="space-y-5">
@@ -823,7 +827,9 @@ export const MyNotesPage: React.FC = () => {
           ) : filteredReflections.length === 0 ? (
             <div className="p-12 text-center border border-[#E5E5E5] rounded-[6px] bg-[#FFFFFF]">
               <BookOpen size={28} className="mx-auto text-[#737373] mb-3" />
-              <p className="text-sm font-medium text-[#111111]">No daily reflections recorded.</p>
+              <p className="text-sm font-medium text-[#111111]">
+                {reflections.length === 0 ? 'No notes added yet.' : 'No daily reflections match your query.'}
+              </p>
             </div>
           ) : (
             <div className="space-y-5">

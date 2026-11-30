@@ -138,11 +138,35 @@ export const LearningPathPage: React.FC = () => {
               icon={<RotateCcw size={14} />}
               onClick={() => openDayLesson(progress.currentGlobalDayNumber)}
             >
-              Continue Day {progress.currentGlobalDayNumber}
+              {progress.completedDays === 0 ? 'Start Day 01' : `Continue Day ${progress.currentGlobalDayNumber}`}
             </Button>
           )}
         </div>
       </div>
+
+      {progress && progress.completedDays === 0 && (
+        <div className="p-4 bg-[#FAFAFA] border border-[#111111] rounded-[6px] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="w-2.5 h-2.5 rounded-full bg-[#111111] shrink-0" />
+            <div>
+              <p className="text-sm font-semibold text-[#111111]">
+                Your learning journey starts here.
+              </p>
+              <p className="text-xs text-[#737373]">
+                Begin with Day 01 to record authentic daily lesson progress and practical verification.
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => openDayLesson(1)}
+            className="shrink-0"
+          >
+            Start Day 01
+          </Button>
+        </div>
+      )}
 
       {dbError && (
         <div className="p-3 bg-[#F5F5F5] border border-[#111111] rounded-[6px] text-xs text-[#111111] flex items-center justify-between">

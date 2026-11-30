@@ -450,8 +450,8 @@ export const HomeDashboard: React.FC = () => {
             ) : (
               <div className="p-8 text-center text-xs text-[#737373]">
                 <Activity size={20} className="mx-auto text-[#A3A3A3] mb-2 stroke-[1.5]" />
-                <p className="font-semibold text-[#111111] mb-0.5">No Activity Logged Yet</p>
-                <p>Start today's lesson to log authentic learning activity records.</p>
+                <p className="font-semibold text-[#111111] mb-0.5">No activity yet</p>
+                <p>Start today&apos;s lesson to log authentic learning activity records.</p>
               </div>
             )}
           </Card>

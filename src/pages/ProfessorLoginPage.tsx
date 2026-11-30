@@ -44,11 +44,29 @@ export const ProfessorLoginPage: React.FC = () => {
     }
   };
 
+  // Hidden keyboard shortcut: Ctrl+Shift+O or Alt+O navigates to /owner
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey && e.shiftKey && (e.key === 'O' || e.key === 'o')) || (e.altKey && (e.key === 'o' || e.key === 'O'))) {
+        e.preventDefault();
+        navigate('/owner');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [navigate]);
+
   return (
     <div className="min-h-screen bg-[#FFFFFF] flex flex-col justify-between">
       {/* Visual Identity Strip */}
       <div className="w-full bg-[#111111] text-[#FFFFFF] py-2 px-6 flex items-center justify-between text-xs font-mono">
-        <span className="font-semibold tracking-tight">Gopi's Home</span>
+        <span
+          onClick={() => navigate('/owner')}
+          title="My Login (Click or Ctrl+Shift+O)"
+          className="font-semibold tracking-tight cursor-pointer hover:opacity-80 transition-opacity select-none"
+        >
+          Gopi's Home
+        </span>
         <span className="text-[#8E8E8E]">Academic Oversight Portal</span>
       </div>
 

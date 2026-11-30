@@ -316,7 +316,14 @@ export const ProjectsPage: React.FC = () => {
       ) : filteredProjects.length === 0 ? (
         <div className="p-12 text-center border border-[#E5E5E5] rounded-[6px] bg-[#FFFFFF]">
           <FolderGit2 size={28} className="mx-auto text-[#737373] mb-3" />
-          <p className="text-sm font-medium text-[#111111]">No projects found in this category.</p>
+          <p className="text-sm font-medium text-[#111111]">
+            {projects.length === 0 ? 'No projects added yet.' : 'No projects found in this category.'}
+          </p>
+          {projects.length === 0 && isOwner && (
+            <p className="text-xs text-[#737373] mt-1">
+              Click &quot;New Project&quot; above to create and document your first cloud architecture deliverable.
+            </p>
+          )}
         </div>
       ) : (
         <div className="space-y-6">

@@ -1,5 +1,32 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+
+// Load local .env into process.env if variables are not already set by the host environment
+(function loadEnvFile() {
+  try {
+    const envPath = path.resolve(process.cwd(), '.env');
+    if (!fs.existsSync(envPath)) return;
+    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith('#')) continue;
+      const eqIdx = line.indexOf('=');
+      if (eqIdx === -1) continue;
+      const key = line.slice(0, eqIdx).trim();
+      let val = line.slice(eqIdx + 1).trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      }
+      if (key && process.env[key] === undefined) {
+        process.env[key] = val;
+      }
+    }
+  } catch (err) {
+    console.warn('[AuthServer] Could not read .env file:', err);
+  }
+})();
 
 // Server-only configuration - NEVER EXPOSED TO CLIENT
 const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
@@ -31,9 +58,9 @@ function generateSalt(): string {
 const professorSalt = generateSalt();
 const ownerSalt = generateSalt();
 
-// Credentials can be provided via environment variables, with secure defaults
-const DEFAULT_PROFESSOR_PASS = process.env.PROFESSOR_PASSWORD || 'Professor@2026!';
-const DEFAULT_OWNER_PASS = process.env.OWNER_PASSWORD || 'Owner@Root2026!';
+// Credentials are loaded strictly from environment variables (never hardcoded)
+const PROFESSOR_PASS_ENV = process.env.PROFESSOR_PASSWORD || '';
+const OWNER_PASS_ENV = process.env.OWNER_PASSWORD || '';
 
 const provisionedIdentities: Record<'professor' | 'owner', ServerIdentity> = {
   professor: {
@@ -41,14 +68,14 @@ const provisionedIdentities: Record<'professor' | 'owner', ServerIdentity> = {
     email: 'professor@gopishome.internal',
     id: 'usr_prof_default',
     salt: professorSalt,
-    passwordHash: hashPassword(DEFAULT_PROFESSOR_PASS, professorSalt),
+    passwordHash: PROFESSOR_PASS_ENV ? hashPassword(PROFESSOR_PASS_ENV, professorSalt) : '',
   },
   owner: {
     role: 'owner',
     email: 'owner@gopishome.internal',
     id: 'usr_owner_default',
     salt: ownerSalt,
-    passwordHash: hashPassword(DEFAULT_OWNER_PASS, ownerSalt),
+    passwordHash: OWNER_PASS_ENV ? hashPassword(OWNER_PASS_ENV, ownerSalt) : '',
   },
 };
 
@@ -221,6 +248,13 @@ export async function authenticateWithPassword(
   }
 
   // 2. Cryptographic constant-time hash verification against securely provisioned identity
+  if (!identity.passwordHash) {
+    return {
+      success: false,
+      error: 'Authentication credentials are not configured on the server.',
+    };
+  }
+
   const inputHash = hashPassword(password, identity.salt);
   const isMatch = crypto.timingSafeEqual(
     Buffer.from(inputHash, 'hex'),

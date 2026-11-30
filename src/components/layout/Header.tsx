@@ -1,7 +1,6 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { Shield, GraduationCap, LogOut, CheckCircle2 } from 'lucide-react';
-import { STUDENT_PROFILE } from '../../data/mockData';
 import { useAuth } from '../../context/AuthContext';
 import { Badge } from '../ui/Badge';
 
@@ -23,7 +22,7 @@ export const Header: React.FC<HeaderProps> = ({ title, subtitle }) => {
   const getContextInfo = () => {
     switch (location.pathname) {
       case '/home':
-        return { title: 'Personal Workspace', subtitle: `${STUDENT_PROFILE.degree} • ${STUDENT_PROFILE.targetRole}` };
+        return { title: 'Personal Workspace', subtitle: 'MCA Computer Science • Cloud & DevOps Track' };
       case '/learning-path':
         return { title: '12-Week Cloud Curriculum', subtitle: 'Structured roadmap from Linux to Production Kubernetes & GitOps' };
       case '/practical-labs':

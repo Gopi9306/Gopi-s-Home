@@ -9,7 +9,7 @@ import {
   PRACTICAL_LABS_CATALOG,
   WEEKLY_ASSESSMENTS_CATALOG,
 } from './curriculumEnrichment';
-import { SEED_PROJECTS_5, SEED_SKILLS_12 } from './phase6Seeds';
+import { SEED_SKILLS_12 } from './phase6Seeds';
 
 const DATA_DIR = path.resolve(process.cwd(), 'server', 'data');
 if (!fs.existsSync(DATA_DIR)) {
@@ -557,193 +557,27 @@ function seedCurriculumFoundation(): void {
     );
   });
 
-  // Seed 5 Comprehensive Portfolio Projects (Phase 6)
-  const upsertProject = db.prepare(`
-    INSERT INTO projects (
-      id, user_id, title, category, description, status, completion_percentage,
-      tech_stack, architecture_highlights, github_url, live_demo_url, evidence_screenshot_url,
-      objectives, screenshots, architecture_diagram_url, readme_url, implementation_notes, start_date, completion_date
-    )
-    VALUES (?, 'usr_owner_default', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      title = excluded.title,
-      category = excluded.category,
-      description = excluded.description,
-      status = excluded.status,
-      completion_percentage = excluded.completion_percentage,
-      tech_stack = excluded.tech_stack,
-      architecture_highlights = excluded.architecture_highlights,
-      github_url = excluded.github_url,
-      live_demo_url = excluded.live_demo_url,
-      evidence_screenshot_url = excluded.evidence_screenshot_url,
-      objectives = excluded.objectives,
-      screenshots = excluded.screenshots,
-      architecture_diagram_url = excluded.architecture_diagram_url,
-      readme_url = excluded.readme_url,
-      implementation_notes = excluded.implementation_notes,
-      start_date = excluded.start_date,
-      completion_date = excluded.completion_date,
-      updated_at = CURRENT_TIMESTAMP
-  `);
-
-  // Clean up any legacy project records not in the 5 Phase 6 canonical projects
-  try {
-    const validProjIds = SEED_PROJECTS_5.map((p) => `'${p.id}'`).join(',');
-    db.exec(`DELETE FROM projects WHERE id NOT IN (${validProjIds});`);
-  } catch (e) {}
-
-  SEED_PROJECTS_5.forEach((p) => {
-    upsertProject.run(
-      p.id,
-      p.title,
-      p.category,
-      p.description,
-      p.status,
-      p.completion_percentage,
-      JSON.stringify(p.tech_stack),
-      JSON.stringify(p.architecture_highlights),
-      p.github_url,
-      p.live_demo_url,
-      p.screenshots[0] || null,
-      JSON.stringify(p.objectives),
-      JSON.stringify(p.screenshots),
-      p.architecture_diagram_url,
-      p.readme_url,
-      p.implementation_notes,
-      p.start_date,
-      p.completion_date
-    );
-  });
-
-  // Seed 12 Skills Matrix Domains (Phase 6)
-  const upsertSkill = db.prepare(`
-    INSERT INTO skills (
+  // Seed 12 Skills Matrix Domains in Clean Initial State (Unassessed, 0% Proficiency)
+  const insertSkillIfMissing = db.prepare(`
+    INSERT OR IGNORE INTO skills (
       id, name, category, description, related_days, practical_evidence,
       proficiency_level, proficiency_percentage, learning_status, primary_tools
     )
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET
-      name = excluded.name,
-      category = excluded.category,
-      description = excluded.description,
-      related_days = excluded.related_days,
-      practical_evidence = excluded.practical_evidence,
-      proficiency_level = excluded.proficiency_level,
-      proficiency_percentage = excluded.proficiency_percentage,
-      learning_status = excluded.learning_status,
-      primary_tools = excluded.primary_tools,
-      updated_at = CURRENT_TIMESTAMP
+    VALUES (?, ?, ?, ?, ?, NULL, 'Beginner', 0, 'Not Started', ?)
   `);
 
-  // Clean up any legacy skill IDs not in the 12 Phase 6 canonical matrix
-  try {
-    const validSkillIds = SEED_SKILLS_12.map((s) => `'${s.id}'`).join(',');
-    db.exec(`DELETE FROM skills WHERE id NOT IN (${validSkillIds});`);
-  } catch (e) {}
-
   SEED_SKILLS_12.forEach((s) => {
-    try {
-      db.prepare('DELETE FROM skills WHERE name = ? AND id != ?').run(s.name, s.id);
-    } catch (e) {}
-    upsertSkill.run(
+    insertSkillIfMissing.run(
       s.id,
       s.name,
       s.category,
       s.description,
       s.related_days,
-      s.practical_evidence,
-      s.proficiency_level,
-      s.proficiency_percentage,
-      s.learning_status,
       JSON.stringify(s.primary_tools)
     );
   });
 
-  // Seed initial sample Doubts if empty
-  const doubtCount = db.prepare('SELECT count(*) as count FROM doubts').get() as { count: number };
-  if (doubtCount.count === 0) {
-    db.prepare(`
-      INSERT INTO doubts (id, user_id, topic, title, description, question, error_message, what_i_tried, solution, reference_url, status, resolved_at)
-      VALUES
-      (
-        'dbt_alb_502',
-        'usr_owner_default',
-        'AWS ALB & Target Group',
-        'ALB 502 Bad Gateway with Node.js Container',
-        'Application Load Balancer health check failed returning HTTP 502 Bad Gateway when routing traffic to the backend EC2 target group container.',
-        'Application Load Balancer health check failed returning HTTP 502 Bad Gateway when routing traffic to the backend EC2 target group container.',
-        'HTTP/1.1 502 Bad Gateway - Connection refused while connecting to upstream 10.0.2.14:3000',
-        'Checked target group health check endpoint /healthz and verified EC2 security group ingress allowed port 3000 from the ALB security group.',
-        'The Node.js server inside Docker was listening on localhost (127.0.0.1) instead of 0.0.0.0. Changed app.listen(3000) to app.listen(3000, "0.0.0.0") allowing ingress from external network namespaces.',
-        'https://nodejs.org/api/net.html#serverlistenport-host-backlog-callback',
-        'resolved',
-        CURRENT_TIMESTAMP
-      ),
-      (
-        'dbt_tf_lock',
-        'usr_owner_default',
-        'Terraform State Locking',
-        'Terraform DynamoDB State Lock Deadlock',
-        'CI/CD GitHub Actions runner terminated prematurely during terraform apply, leaving a stale lock entry in the DynamoDB lock table.',
-        'CI/CD GitHub Actions runner terminated prematurely during terraform apply, leaving a stale lock entry in the DynamoDB lock table.',
-        'Error: Error acquiring the state lock: ConditionalCheckFailedException: The conditional request failed (LockID: skilltrack-tf-state-lock)',
-        'Attempted to re-run terraform apply with retry flags. Inspected DynamoDB items via AWS Console to identify LockID.',
-        'Verified no active runner was executing, then released the state lock safely using terraform force-unlock <LockID>. Added timeout trap in GitHub Actions workflow to prevent orphaned locks.',
-        'https://developer.hashicorp.com/terraform/cli/commands/force-unlock',
-        'resolved',
-        CURRENT_TIMESTAMP
-      ),
-      (
-        'dbt_k8s_crashloop',
-        'usr_owner_default',
-        'Kubernetes Pod Security',
-        'Kubernetes CrashLoopBackOff on ConfigMap Mount',
-        'Microservice Pod in production namespace failing startup probes immediately after mounting sensitive configuration volume.',
-        'Microservice Pod in production namespace failing startup probes immediately after mounting sensitive configuration volume.',
-        'Error: Back-off restarting failed container web-app in pod web-app-7d9c6f584-2x8pl: Exit Code 1',
-        'Inspected kubectl logs web-app-7d9c6f584-2x8pl --previous and checked kubectl describe pod.',
-        'The application expected the config file at /etc/app/config.json with read permissions for UID 10001, but default fsGroup was 0 (root). Configured securityContext with runAsUser: 10001 and fsGroup: 10001.',
-        'https://kubernetes.io/docs/tasks/configure-pod-container/security-context/',
-        'resolved',
-        CURRENT_TIMESTAMP
-      )
-    `).run();
-  }
-
-  // Seed initial sample Daily Reflections if empty
-  const reflectionCount = db.prepare('SELECT count(*) as count FROM reflections').get() as { count: number };
-  if (reflectionCount.count === 0) {
-    db.prepare(`
-      INSERT INTO reflections (id, user_id, day_id, week_id, title, key_learnings, what_i_implemented, blockers_encountered, mitigation_strategy, what_to_revise)
-      VALUES
-      (
-        'ref_d01',
-        'usr_owner_default',
-        'day_01',
-        'week_01',
-        'Day 01 Reflection: Linux Filesystem Hierarchy & Core Utilities',
-        'Understood deep differences between POSIX standards and GNU coreutils, kernel procfs vs sysfs, and how file descriptors interact with inode tables.',
-        'Constructed custom POSIX shell auditing script parsing /proc/meminfo and /proc/cpuinfo with structured output.',
-        'Syntax differences between bash-specific [[ ]] tests and strict sh [ ] expressions in Debian dash environment.',
-        'Enforced shellcheck and checkbashisms pre-commit git hooks across all automation scripts.',
-        'Deep dive into Linux inode pointer structures and ext4 superblock recovery procedures.'
-      ),
-      (
-        'ref_d07',
-        'usr_owner_default',
-        'day_07',
-        'week_02',
-        'Day 07 Reflection: Networking Fundamentals & Socket State Analysis',
-        'Analyzed TCP 3-way handshake mechanics, TIME_WAIT vs CLOSE_WAIT socket lifecycle, and how SYN cookies mitigate flooding attacks.',
-        'Authored Python socket health monitor scanning service ports and dumping TCP window sizes.',
-        'Intermittent connection resets during stress tests with concurrent sockets.',
-        'Increased somaxconn kernel parameter in /etc/sysctl.conf from 128 to 4096.',
-        'Review MTU path discovery and TCP sliding window congestion control algorithms.'
-      )
-    `).run();
-  }
-
-  console.log('[Database] Seeded 12 learning weeks, 5 portfolio projects, 12 skill domains, doubts, and reflections.');
+  console.log('[Database] Clean production state initialized: 12 learning weeks, 72 days, 12 labs, 12 assessments, and 12 unassessed skill domains.');
 }
 
 /**

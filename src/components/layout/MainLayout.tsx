@@ -3,14 +3,10 @@ import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { MobileNav } from './MobileNav';
 import { Header } from './Header';
-import { MockDataBanner } from '../ui/MockDataBanner';
 
 export const MainLayout: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FFFFFF] text-[#111111] flex flex-col font-sans">
-      {/* Visual prototype mock banner */}
-      <MockDataBanner />
-
       {/* Main layout container */}
       <div className="flex-1 flex flex-col lg:flex-row min-h-0">
         {/* Mobile Header / Navigation */}

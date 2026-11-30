@@ -40,12 +40,39 @@ export const OwnerLoginPage: React.FC = () => {
     }
   };
 
+  // Set page title to "My Login" and restore on unmount
+  React.useEffect(() => {
+    const previousTitle = document.title;
+    document.title = "My Login — Gopi's Home";
+    return () => {
+      document.title = previousTitle;
+    };
+  }, []);
+
+  // Hidden keyboard shortcut: Ctrl+Shift+P or Alt+P navigates back to /
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey && e.shiftKey && (e.key === 'P' || e.key === 'p')) || (e.altKey && (e.key === 'p' || e.key === 'P'))) {
+        e.preventDefault();
+        navigate('/');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [navigate]);
+
   return (
     <div className="min-h-screen bg-[#FFFFFF] flex flex-col justify-between">
       {/* Top stealth banner */}
       <div className="w-full bg-[#111111] text-[#FFFFFF] py-2 px-6 flex items-center justify-between text-xs font-mono">
-        <span className="font-semibold tracking-tight">System Partition</span>
-        <span className="text-[#8E8E8E]">Restricted Gateway</span>
+        <span
+          onClick={() => navigate('/')}
+          title="Return to Main Portal"
+          className="font-semibold tracking-tight cursor-pointer hover:opacity-80 transition-opacity select-none"
+        >
+          System Partition
+        </span>
+        <span className="text-[#8E8E8E]">Personal Access</span>
       </div>
 
       <div className="flex-1 flex items-center justify-center p-6">
@@ -59,7 +86,7 @@ export const OwnerLoginPage: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl font-bold tracking-tight text-[#111111]">
-                    Owner Gateway
+                    My Login
                   </h1>
                   <Badge variant="solid" size="sm">
                     RESTRICTED

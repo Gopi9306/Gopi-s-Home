@@ -18,7 +18,7 @@ import { Badge } from '../components/ui/Badge';
 import { api } from '../services/api';
 
 export const OwnerDashboard: React.FC = () => {
-  const [activeSprintWeek, setActiveSprintWeek] = useState(4);
+  const [activeSprintWeek, setActiveSprintWeek] = useState(1);
   const [mockStrictFilter, setMockStrictFilter] = useState(true);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 

@@ -467,13 +467,17 @@ export const PracticalLabsPage: React.FC = () => {
             </div>
 
             {/* Submissions History & Professor Feedback for Active Lab */}
-            {activeSubmissions.length > 0 && (
-              <div className="space-y-3 pt-3 border-t border-[#E5E5E5]">
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#111111] flex items-center gap-1.5">
-                  <FileCheck size={14} />
-                  Saved Evidence Submissions ({activeSubmissions.length})
-                </span>
+            <div className="space-y-3 pt-3 border-t border-[#E5E5E5]">
+              <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#111111] flex items-center gap-1.5">
+                <FileCheck size={14} />
+                Saved Evidence Submissions ({activeSubmissions.length})
+              </span>
 
+              {activeSubmissions.length === 0 ? (
+                <div className="p-4 bg-[#FAFAFA] border border-[#E5E5E5] rounded-[6px] text-xs font-mono text-[#737373] text-center">
+                  No lab submissions yet.
+                </div>
+              ) : (
                 <div className="space-y-3">
                   {activeSubmissions.map((sub) => (
                     <div key={sub.id} className="p-4 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-xs space-y-2">
@@ -592,8 +596,8 @@ export const PracticalLabsPage: React.FC = () => {
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       )}
