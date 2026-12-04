@@ -55,7 +55,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
           size="md"
           icon={<ArrowLeft size={14} />}
           onClick={() => {
-            window.location.href = user.role === 'owner' ? '/owner/dashboard' : '/professor/dashboard';
+            window.location.href = user.role === 'owner' ? '/home' : '/professor/dashboard';
           }}
         >
           Return to Authorized Dashboard

@@ -35,9 +35,9 @@ export const OwnerLoginPage: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [navigate]);
 
-  // If already authenticated as owner, redirect directly to owner dashboard
+  // If already authenticated as owner, redirect directly to Home
   if (!isLoading && isAuthenticated && user?.role === 'owner') {
-    return <Navigate to="/owner/dashboard" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -55,7 +55,7 @@ export const OwnerLoginPage: React.FC = () => {
     setIsSubmitting(false);
 
     if (result.success) {
-      navigate('/owner/dashboard', { replace: true });
+      navigate('/home', { replace: true });
     } else {
       setError(result.error || 'Incorrect owner password. Access denied.');
     }

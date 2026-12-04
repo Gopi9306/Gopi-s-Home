@@ -34,9 +34,9 @@ export const ProfessorLoginPage: React.FC = () => {
     return <Navigate to="/professor/dashboard" replace />;
   }
 
-  // If already authenticated as owner, redirect to owner dashboard
+  // If already authenticated as owner, redirect to Home
   if (!isLoading && isAuthenticated && user?.role === 'owner') {
-    return <Navigate to="/owner/dashboard" replace />;
+    return <Navigate to="/home" replace />;
   }
 
   const handleLogin = async (e: React.FormEvent) => {

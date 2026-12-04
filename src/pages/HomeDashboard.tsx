@@ -1,28 +1,20 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  CheckCircle2,
   ArrowRight,
   Clock,
   Layers,
-  Plus,
-  Trash2,
-  CheckSquare,
-  Square,
   AlertCircle,
-  Activity,
   FolderGit2,
   Compass
 } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
-import { Input } from '../components/ui/Input';
 import { PageHeader } from '../components/ui/PageHeader';
-import { EmptyState } from '../components/ui/EmptyState';
 import { LoadingState } from '../components/ui/LoadingState';
 import { LearningCategoriesSection } from '../components/dashboard/LearningCategoriesSection';
-import { api, DailyTask, ProgressSummaryResponse } from '../services/api';
+import { api, ProgressSummaryResponse } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useAutoSync } from '../hooks/useAutoSync';
 
@@ -34,13 +26,6 @@ export const HomeDashboard: React.FC = () => {
   const [summary, setSummary] = useState<ProgressSummaryResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-
-  // Daily Tasks State
-  const [tasks, setTasks] = useState<DailyTask[]>([]);
-  const [isLoadingTasks, setIsLoadingTasks] = useState<boolean>(true);
-  const [newTaskTitle, setNewTaskTitle] = useState<string>('');
-  const [isAddingTask, setIsAddingTask] = useState<boolean>(false);
-  const [taskError, setTaskError] = useState<string | null>(null);
 
   const loadDashboard = useCallback(async (silent = false) => {
     if (!silent) setIsLoading(true);
@@ -57,70 +42,13 @@ export const HomeDashboard: React.FC = () => {
     }
   }, []);
 
-  const loadTasks = useCallback(async () => {
-    setIsLoadingTasks(true);
-    try {
-      const data = await api.getTasks();
-      setTasks(data);
-    } catch (err: any) {
-      setTaskError(err.message || 'Unable to load checklist.');
-    } finally {
-      setIsLoadingTasks(false);
-    }
-  }, []);
-
   useEffect(() => {
     loadDashboard();
-    loadTasks();
-  }, [loadDashboard, loadTasks]);
+  }, [loadDashboard]);
 
   useAutoSync(() => {
     loadDashboard(true);
-    loadTasks();
   });
-
-  const handleCreateTask = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTaskTitle.trim()) return;
-
-    setIsAddingTask(true);
-    setTaskError(null);
-    try {
-      const res = await api.createTask({
-        title: newTaskTitle.trim(),
-        priority: 'high',
-      });
-      if (res.success && res.task) {
-        setTasks((prev) => [res.task, ...prev]);
-        setNewTaskTitle('');
-      }
-    } catch (err: any) {
-      setTaskError(err.message || 'Could not add task.');
-    } finally {
-      setIsAddingTask(false);
-    }
-  };
-
-  const handleToggleTask = async (task: DailyTask) => {
-    const nextStatus = task.status === 'completed' ? 'pending' : 'completed';
-    try {
-      const res = await api.updateTaskStatus(task.id, nextStatus);
-      if (res.success && res.task) {
-        setTasks((prev) => prev.map((t) => (t.id === task.id ? res.task : t)));
-      }
-    } catch (err: any) {
-      setTaskError(err.message || 'Failed to update task.');
-    }
-  };
-
-  const handleDeleteTask = async (id: string) => {
-    try {
-      await api.deleteTask(id);
-      setTasks((prev) => prev.filter((t) => t.id !== id));
-    } catch (err: any) {
-      setTaskError(err.message || 'Failed to delete task.');
-    }
-  };
 
   if (isLoading && !summary) {
     return <LoadingState message="Loading your learning workspace..." />;
@@ -140,7 +68,6 @@ export const HomeDashboard: React.FC = () => {
   const phaseProjects = summary?.phaseProjects || [];
   const currentPhaseProject = phaseProjects.find((p) => p.week_id === currentWeek?.id);
   const completedProjects = summary?.projectStats?.completed || 0;
-  const activities = summary?.activities || [];
 
   // Derive clear next recommended action directly from DB state
   const hasStartedLearning = daysCompleted > 0 || (summary?.daysInProgress || 0) > 0;
@@ -352,137 +279,6 @@ export const HomeDashboard: React.FC = () => {
 
       {/* 4. Five Learning Categories (Completed & In Progress, Zero Counts) */}
       <LearningCategoriesSection summary={summary} />
-
-      {/* 5. Recent Activity & Personal Checklist */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Recent Activity */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-mono uppercase tracking-wider font-semibold text-[#111111] flex items-center gap-1.5">
-              <Activity size={14} />
-              <span>Recent Activity</span>
-            </h2>
-          </div>
-
-          <Card padding="none" className="overflow-hidden divide-y divide-[#E5E5E5] max-h-72 overflow-y-auto">
-            {activities.length > 0 ? (
-              activities.slice(0, 8).map((act) => (
-                <div key={act.id} className="p-3.5 hover:bg-[#FAFAFA] transition-colors">
-                  <div className="flex items-center justify-between text-[11px] font-mono text-[#525252] mb-0.5">
-                    <span className="font-semibold text-[#111111] flex items-center gap-1.5">
-                      <CheckCircle2 size={12} />
-                      {act.title}
-                    </span>
-                    <span className="text-[10px]">
-                      {new Date(act.created_at).toLocaleDateString()}
-                    </span>
-                  </div>
-                  {act.description && (
-                    <p className="text-xs text-[#525252] leading-relaxed">
-                      {act.description}
-                    </p>
-                  )}
-                </div>
-              ))
-            ) : (
-              <EmptyState
-                variant="compact"
-                className="border-0"
-                icon={<Activity size={20} />}
-                title="No activity yet"
-                description="Complete a lesson or submit a lab to see your learning history."
-              />
-            )}
-          </Card>
-        </div>
-
-        {/* Daily Checklist */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-mono uppercase tracking-wider font-semibold text-[#111111] flex items-center gap-1.5">
-              <CheckSquare size={14} />
-              <span>Daily Checklist</span>
-            </h2>
-          </div>
-
-          {taskError && (
-            <div className="p-2.5 bg-[#F5F5F5] border border-[#111111] text-xs text-[#111111] rounded-[6px] flex items-center justify-between">
-              <span>{taskError}</span>
-              <button type="button" onClick={loadTasks} className="underline text-[11px] font-mono">
-                Retry
-              </button>
-            </div>
-          )}
-
-          <Card>
-            {isOwner && (
-              <form onSubmit={handleCreateTask} className="flex gap-2 mb-4 pb-4 border-b border-[#E5E5E5]">
-                <Input
-                  placeholder="Add a task for today..."
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  disabled={isAddingTask}
-                />
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="md"
-                  icon={<Plus size={14} />}
-                  disabled={isAddingTask || !newTaskTitle.trim()}
-                >
-                  Add
-                </Button>
-              </form>
-            )}
-
-            {isLoadingTasks ? (
-              <LoadingState compact message="Loading checklist..." className="border-0 bg-transparent" />
-            ) : tasks.length === 0 ? (
-              <EmptyState
-                variant="compact"
-                className="border-0"
-                title="No tasks added yet."
-                description={isOwner ? 'Add a checklist item above to track daily goals.' : undefined}
-              />
-            ) : (
-              <div className="divide-y divide-[#E5E5E5]">
-                {tasks.map((task) => (
-                  <div key={task.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={task.status === 'completed'}
-                      disabled={!isOwner}
-                      onClick={() => isOwner && handleToggleTask(task)}
-                      className={`flex items-center gap-2.5 text-left select-none flex-1 disabled:cursor-default ${
-                        task.status === 'completed' ? 'text-[#737373] line-through' : 'text-[#111111]'
-                      }`}
-                    >
-                      {task.status === 'completed' ? (
-                        <CheckSquare size={16} className="text-[#111111] shrink-0" />
-                      ) : (
-                        <Square size={16} className="text-[#737373] hover:text-[#111111] shrink-0" />
-                      )}
-                      <span className="font-medium">{task.title}</span>
-                    </button>
-
-                    {isOwner && (
-                      <button
-                        type="button"
-                        aria-label={`Delete task ${task.title}`}
-                        onClick={() => handleDeleteTask(task.id)}
-                        className="text-[#737373] hover:text-[#111111] p-1 transition-colors shrink-0"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
-        </div>
-      </section>
     </div>
   );
 };
