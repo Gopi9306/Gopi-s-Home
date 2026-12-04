@@ -628,8 +628,8 @@ export function getCurriculumProgress() {
   const notStartedDays = notStartedRow ? notStartedRow.count : 0;
   const completionPercentage = Math.round((completedDays / totalDays) * 100);
 
-  // Active day: first "In Progress" day, else first "Not Started" day, else Day 1
-  let activeDay = db.prepare("SELECT * FROM learning_days WHERE status = 'In Progress' ORDER BY global_day_number ASC LIMIT 1").get() as any;
+  // Active day: most recently started "In Progress" day, else first "Not Started" day, else last day
+  let activeDay = db.prepare("SELECT * FROM learning_days WHERE status = 'In Progress' ORDER BY updated_at DESC, global_day_number DESC LIMIT 1").get() as any;
   if (!activeDay) {
     activeDay = db.prepare("SELECT * FROM learning_days WHERE status = 'Not Started' ORDER BY global_day_number ASC LIMIT 1").get() as any;
   }
