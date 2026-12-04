@@ -9,8 +9,8 @@ import { OWNER_NAV_SECTIONS, PROFESSOR_NAV_SECTIONS, NavItem } from './Sidebar';
 import { useAuth } from '../../context/AuthContext';
 import { SignOutButton } from '../auth/SignOutButton';
 
-const OWNER_PRIMARY_PATHS = ['/home', '/learning-path', '/my-skills', '/progress'];
-const PROFESSOR_PRIMARY_PATHS = ['/professor/dashboard', '/learning-path', '/projects', '/progress'];
+const OWNER_PRIMARY_PATHS = ['/home', '/learning-path', '/my-skills', '/projects'];
+const PROFESSOR_PRIMARY_PATHS = ['/professor/dashboard', '/learning-path', '/projects', '/my-skills'];
 
 export const MobileNav: React.FC = () => {
   const [isMoreOpen, setIsMoreOpen] = useState(false);

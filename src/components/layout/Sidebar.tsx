@@ -8,7 +8,6 @@ import {
   FolderGit2,
   Award,
   FileText,
-  BarChart3,
   Cloud,
   Shield,
   GraduationCap
@@ -43,11 +42,10 @@ export const OWNER_NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: 'Portfolio & Progress',
+    title: 'Portfolio',
     items: [
       { name: 'Skills', shortName: 'Skills', path: '/my-skills', icon: Award },
       { name: 'Projects', shortName: 'Projects', path: '/projects', icon: FolderGit2 },
-      { name: 'Progress', shortName: 'Progress', path: '/progress', icon: BarChart3 },
     ],
   },
   {
@@ -72,7 +70,6 @@ export const PROFESSOR_NAV_SECTIONS: NavSection[] = [
       { name: 'Practical Labs', shortName: 'Labs', path: '/practical-labs', icon: Terminal },
       { name: 'Projects', shortName: 'Projects', path: '/projects', icon: FolderGit2 },
       { name: 'Skills', shortName: 'Skills', path: '/my-skills', icon: Award },
-      { name: 'Progress', shortName: 'Progress', path: '/progress', icon: BarChart3 },
       { name: 'Notes', shortName: 'Notes', path: '/my-notes', icon: FileText },
     ],
   },

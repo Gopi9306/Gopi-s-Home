@@ -26,8 +26,6 @@ export const Header: React.FC<HeaderProps> = ({ title }) => {
         return 'Skills';
       case '/my-notes':
         return 'Notes';
-      case '/progress':
-        return 'Progress';
       case '/professor/dashboard':
         return 'Overview';
       case '/owner/dashboard':

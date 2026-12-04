@@ -15,7 +15,6 @@ import { PracticalLabsPage } from './pages/PracticalLabsPage';
 import { ProjectsPage } from './pages/ProjectsPage';
 import { MySkillsPage } from './pages/MySkillsPage';
 import { MyNotesPage } from './pages/MyNotesPage';
-import { ProgressPage } from './pages/ProgressPage';
 
 export const App: React.FC = () => {
   return (
@@ -102,14 +101,6 @@ export const App: React.FC = () => {
               element={
                 <ProtectedRoute allowedRoles={['professor', 'owner']}>
                   <MyNotesPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/progress"
-              element={
-                <ProtectedRoute allowedRoles={['professor', 'owner']}>
-                  <ProgressPage />
                 </ProtectedRoute>
               }
             />
