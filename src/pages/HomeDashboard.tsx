@@ -24,6 +24,7 @@ import { LoadingState } from '../components/ui/LoadingState';
 import { LearningCategoriesSection } from '../components/dashboard/LearningCategoriesSection';
 import { api, DailyTask, ProgressSummaryResponse } from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { useAutoSync } from '../hooks/useAutoSync';
 
 export const HomeDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -41,16 +42,18 @@ export const HomeDashboard: React.FC = () => {
   const [isAddingTask, setIsAddingTask] = useState<boolean>(false);
   const [taskError, setTaskError] = useState<string | null>(null);
 
-  const loadDashboard = useCallback(async () => {
-    setIsLoading(true);
+  const loadDashboard = useCallback(async (silent = false) => {
+    if (!silent) setIsLoading(true);
     setLoadError(null);
     try {
       const data = await api.getProgressSummary();
       setSummary(data);
     } catch (err: any) {
-      setLoadError(err.message || 'Unable to load learning summary.');
+      if (!silent) {
+        setLoadError(err.message || 'Unable to load learning summary.');
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   }, []);
 
@@ -70,6 +73,11 @@ export const HomeDashboard: React.FC = () => {
     loadDashboard();
     loadTasks();
   }, [loadDashboard, loadTasks]);
+
+  useAutoSync(() => {
+    loadDashboard(true);
+    loadTasks();
+  });
 
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,7 +144,6 @@ export const HomeDashboard: React.FC = () => {
 
   // Derive clear next recommended action directly from DB state
   const hasStartedLearning = daysCompleted > 0 || (summary?.daysInProgress || 0) > 0;
-  const primaryActionLabel = hasStartedLearning ? 'Continue Learning' : 'Start Learning';
   const nextRecommendation = !hasStartedLearning
     ? {
         title: `Begin Day 01: ${progress?.todayTopic || 'Linux Kernel & Filesystem'}`,
@@ -177,6 +184,10 @@ export const HomeDashboard: React.FC = () => {
 
   const streak = progress?.currentStreak || 0;
 
+  const hasScheduledToday = Boolean(todayLesson) && daysCompleted < (summary?.daysTotal || 72);
+  const learningTodayStatus: 'Completed' | 'In Progress' =
+    todayLesson?.status === 'Completed' ? 'Completed' : 'In Progress';
+
   return (
     <div className="space-y-5">
       {/* Inline Streak Indicator */}
@@ -203,72 +214,90 @@ export const HomeDashboard: React.FC = () => {
             <AlertCircle size={14} />
             <span>{loadError}</span>
           </div>
-          <button type="button" onClick={loadDashboard} className="underline font-mono">
+          <button type="button" onClick={() => loadDashboard()} className="underline font-mono">
             Retry
           </button>
         </div>
       )}
 
-      {/* 3. Today's Learning Task & Next Recommended Action */}
+      {/* 3. Learning Today & Next Recommended Action */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Today's Learning Task (2 cols) */}
-        <Card className="lg:col-span-2 border-[#111111] flex flex-col justify-between">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#E5E5E5]">
-              <div className="flex items-center gap-2">
-                <Badge variant="solid" size="sm">TODAY&apos;S TASK</Badge>
-                <Badge variant="code" size="sm">DAY {currentDayNum}</Badge>
-                <Badge variant="outline" size="sm">
-                  {(todayLesson?.status || 'Not Started').toUpperCase()}
-                </Badge>
-              </div>
-              {todayLesson?.estimated_minutes && (
-                <span className="text-xs font-mono text-[#525252] flex items-center gap-1">
-                  <Clock size={13} />
-                  <span>{todayLesson.estimated_minutes} mins</span>
-                </span>
-              )}
-            </div>
-
-            <h2 className="text-xl font-bold tracking-tight text-[#111111] mb-3">
-              {todayLesson?.title || progress?.todayTopic || 'Linux Kernel, Shell Hierarchy & POSIX Filesystem Navigation'}
-            </h2>
-
-            <div className="space-y-3 mb-5">
-              <div className="p-3.5 rounded-[6px] bg-[#F5F5F5] border border-[#E5E5E5]">
-                <div className="text-[11px] font-mono uppercase text-[#525252] font-semibold mb-1">
-                  Learning Objective
-                </div>
-                <p className="text-xs sm:text-sm text-[#111111] leading-relaxed">
-                  {todayLesson?.learning_objective || progress?.todayObjective || 'Complete today’s scheduled lesson and practical exercise.'}
-                </p>
-              </div>
-
-              {todayLesson?.practical_exercise && (
-                <div className="p-3.5 rounded-[6px] bg-[#FFFFFF] border border-[#E5E5E5]">
-                  <div className="text-[11px] font-mono uppercase text-[#525252] font-semibold mb-1">
-                    Practical Exercise
+        {/* Interactive Learning Today Card (2 cols) */}
+        <div
+          role={hasScheduledToday ? 'button' : undefined}
+          tabIndex={hasScheduledToday ? 0 : undefined}
+          onClick={
+            hasScheduledToday
+              ? () => navigate(`/learning-path?focusDay=${currentDayNum}`)
+              : undefined
+          }
+          onKeyDown={
+            hasScheduledToday
+              ? (e: React.KeyboardEvent) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    navigate(`/learning-path?focusDay=${currentDayNum}`);
+                  }
+                }
+              : undefined
+          }
+          className={`lg:col-span-2 ${hasScheduledToday ? 'cursor-pointer' : ''}`}
+        >
+        <Card
+          className={`h-full border-[#111111] flex flex-col justify-between transition-colors ${
+            hasScheduledToday ? 'hover:bg-[#FAFAFA]' : ''
+          }`}
+        >
+          {hasScheduledToday && todayLesson ? (
+            <>
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#E5E5E5]">
+                  <div className="flex items-center gap-2">
+                    <Badge variant="solid" size="sm">LEARNING TODAY</Badge>
+                    <Badge variant="code" size="sm">Week {currentWeekNumber}</Badge>
+                    <Badge variant={learningTodayStatus === 'Completed' ? 'subtle' : 'outline'} size="sm">
+                      {learningTodayStatus}
+                    </Badge>
                   </div>
-                  <p className="text-xs sm:text-sm text-[#525252] leading-relaxed">
-                    {todayLesson.practical_exercise}
-                  </p>
+                  {todayLesson.estimated_minutes && (
+                    <span className="text-xs font-mono text-[#525252] flex items-center gap-1">
+                      <Clock size={13} />
+                      <span>{todayLesson.estimated_minutes} mins</span>
+                    </span>
+                  )}
                 </div>
-              )}
-            </div>
-          </div>
 
-          <div className="pt-4 border-t border-[#E5E5E5] flex items-center justify-between gap-3">
-            <Button
-              variant="primary"
-              size="md"
-              icon={<ArrowRight size={15} />}
-              onClick={() => navigate(`/learning-path?day=${currentDayNum}`)}
-              className="w-full sm:w-auto font-semibold"
-            >
-              {primaryActionLabel}
-            </Button>
-          </div>
+                <h2 className="text-xl font-bold tracking-tight text-[#111111] mb-3">
+                  {todayLesson.title}
+                </h2>
+
+                <div className="space-y-3 mb-5">
+                  <div className="p-3.5 rounded-[6px] bg-[#F5F5F5] border border-[#E5E5E5]">
+                    <div className="text-[11px] font-mono uppercase text-[#525252] font-semibold mb-1">
+                      Scheduled Activity
+                    </div>
+                    <p className="text-xs sm:text-sm text-[#111111] leading-relaxed">
+                      {todayLesson.practical_exercise || todayLesson.learning_objective}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-[#E5E5E5] flex items-center justify-between gap-3 text-xs font-medium text-[#111111]">
+                <span>Open topic in Learning Path</span>
+                <ArrowRight size={15} />
+              </div>
+            </>
+          ) : (
+            <div className="py-8 text-center">
+              <Badge variant="subtle" size="sm" className="mb-3">LEARNING TODAY</Badge>
+              <p className="text-sm font-medium text-[#525252]">
+                No learning activity scheduled today
+              </p>
+            </div>
+          )}
         </Card>
+        </div>
 
         {/* Next Recommended Action + Current Phase Final Project (1 col) */}
         <div className="space-y-4">

@@ -312,6 +312,12 @@ async function handleResponse<T>(res: Response): Promise<T> {
   return res.json();
 }
 
+function notifyDataUpdated(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('gopis-home:data-updated'));
+  }
+}
+
 const inFlightMutations = new Map<string, Promise<unknown>>();
 
 async function runMutation<T>(key: string, fn: () => Promise<T>): Promise<T> {
@@ -322,9 +328,14 @@ async function runMutation<T>(key: string, fn: () => Promise<T>): Promise<T> {
   if (existing) {
     return existing as Promise<T>;
   }
-  const promise = fn().finally(() => {
-    inFlightMutations.delete(key);
-  });
+  const promise = fn()
+    .then((result) => {
+      notifyDataUpdated();
+      return result;
+    })
+    .finally(() => {
+      inFlightMutations.delete(key);
+    });
   inFlightMutations.set(key, promise);
   return promise;
 }
@@ -410,11 +421,13 @@ export const api = {
       headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
       body: JSON.stringify({ status }),
     });
-    return handleResponse<{
+    const data = await handleResponse<{
       success: boolean;
       day: LearningDayItem;
       progress: CurriculumProgressData;
     }>(res);
+    notifyDataUpdated();
+    return data;
   },
 
   // Notes

@@ -33,7 +33,8 @@ export const LearningPathPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [dbError, setDbError] = useState<string | null>(null);
 
-  const [expandedWeek, setExpandedWeek] = useState<number | null>(1);
+  const [expandedWeek, setExpandedWeek] = useState<number | null>(null);
+  const [highlightedDayNumber, setHighlightedDayNumber] = useState<number | null>(null);
   const [filter, setFilter] = useState<'all' | 'completed' | 'in_progress' | 'not_started'>('all');
 
   // Active Daily Lesson Modal
@@ -58,11 +59,6 @@ export const LearningPathPage: React.FC = () => {
       setDays(data.days);
       setProgress(data.progress);
       setPhaseProjects(fetchedPhaseProjects);
-
-      // Default expand active week
-      if (data.progress?.currentWeekNumber) {
-        setExpandedWeek(data.progress.currentWeekNumber);
-      }
     } catch (err: any) {
       setDbError(err.message || 'Error connecting to curriculum database.');
     } finally {
@@ -74,7 +70,7 @@ export const LearningPathPage: React.FC = () => {
     loadCurriculum();
   }, [loadCurriculum]);
 
-  // Handle URL query parameter `?day=X`
+  // Handle URL query parameter `?day=X` or `?focusDay=X`
   useEffect(() => {
     const dayParam = searchParams.get('day');
     if (dayParam && !isNaN(Number(dayParam))) {
@@ -84,6 +80,40 @@ export const LearningPathPage: React.FC = () => {
       }
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    const focusParam = searchParams.get('focusDay');
+    if (!focusParam || isNaN(Number(focusParam)) || days.length === 0 || weeks.length === 0) {
+      return;
+    }
+
+    const num = Number(focusParam);
+    if (num < 1 || num > 72) return;
+
+    const targetDay = days.find((d) => d.global_day_number === num);
+    if (!targetDay) return;
+
+    const targetWeek = weeks.find((w) => w.id === targetDay.week_id);
+    if (!targetWeek) return;
+
+    setFilter('all');
+    setExpandedWeek(targetWeek.week_number);
+    setHighlightedDayNumber(num);
+
+    const scrollTimer = window.setTimeout(() => {
+      const el = document.getElementById(`learning-day-${num}`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 100);
+
+    const highlightTimer = window.setTimeout(() => {
+      setHighlightedDayNumber(null);
+    }, 3500);
+
+    return () => {
+      window.clearTimeout(scrollTimer);
+      window.clearTimeout(highlightTimer);
+    };
+  }, [searchParams, days, weeks]);
 
   const toggleWeek = (weekNum: number) => {
     setExpandedWeek((prev) => (prev === weekNum ? null : weekNum));
@@ -265,7 +295,13 @@ export const LearningPathPage: React.FC = () => {
                   onClick={() => toggleWeek(week.week_number)}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-[6px] bg-[#111111] text-[#FFFFFF] flex items-center justify-center font-mono font-bold text-sm shrink-0">
+                    <div
+                      className={`w-10 h-10 rounded-[6px] flex items-center justify-center font-mono font-bold text-sm shrink-0 ${
+                        isCurrent
+                          ? 'bg-[#111111] text-[#FFFFFF]'
+                          : 'bg-[#F5F5F5] text-[#111111] border border-[#E5E5E5]'
+                      }`}
+                    >
                       W{week.week_number.toString().padStart(2, '0')}
                     </div>
                     <div>
@@ -278,12 +314,17 @@ export const LearningPathPage: React.FC = () => {
                             IN PROGRESS
                           </Badge>
                         )}
-                        {isCompleted && (
+                        {!isCurrent && isCompleted && (
                           <Badge variant="subtle" size="sm">
                             COMPLETED
                           </Badge>
                         )}
-                        {week.status === 'Not Started' && (
+                        {!isCurrent && !isCompleted && week.status === 'In Progress' && (
+                          <Badge variant="outline" size="sm">
+                            IN PROGRESS
+                          </Badge>
+                        )}
+                        {!isCurrent && !isCompleted && week.status === 'Not Started' && (
                           <Badge variant="outline" size="sm">
                             NOT STARTED
                           </Badge>
@@ -426,13 +467,17 @@ export const LearningPathPage: React.FC = () => {
                       <div className="border border-[#E5E5E5] rounded-[6px] divide-y divide-[#E5E5E5] overflow-hidden">
                         {weekDays.map((d) => {
                           const isNextLesson = d.global_day_number === (progress?.currentGlobalDayNumber || 1) && d.status !== 'Completed';
+                          const isHighlighted = highlightedDayNumber === d.global_day_number;
                           return (
                             <button
                               type="button"
+                              id={`learning-day-${d.global_day_number}`}
                               key={d.id}
                               onClick={() => openDayLesson(d.global_day_number)}
                               className={`w-full text-left p-3 text-xs flex items-center justify-between gap-3 cursor-pointer transition-colors ${
-                                isNextLesson
+                                isHighlighted
+                                  ? 'bg-[#F0F0F0] ring-2 ring-inset ring-[#111111]'
+                                  : isNextLesson
                                   ? 'bg-[#FAFAFA] hover:bg-[#F0F0F0]'
                                   : 'bg-[#FFFFFF] hover:bg-[#FAFAFA]'
                               }`}

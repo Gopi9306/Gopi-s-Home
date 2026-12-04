@@ -7,7 +7,6 @@ import {
   FolderGit2,
   Award,
   FileText,
-  RefreshCw,
   CheckCircle2,
   AlertCircle
 } from 'lucide-react';
@@ -18,6 +17,7 @@ import { ProgressBar } from '../components/ui/ProgressBar';
 import { PageHeader } from '../components/ui/PageHeader';
 import { OwnerModeSettingsCard } from '../components/settings/OwnerModeSettingsCard';
 import { api, CurriculumProgressData } from '../services/api';
+import { useAutoSync } from '../hooks/useAutoSync';
 
 export const OwnerDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -30,8 +30,8 @@ export const OwnerDashboard: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadWorkspaceOverview = useCallback(async () => {
-    setIsLoading(true);
+  const loadWorkspaceOverview = useCallback(async (silent = false) => {
+    if (!silent) setIsLoading(true);
     setError(null);
     try {
       const [currProgress, notes, tasks, labsData, projects] = await Promise.all([
@@ -47,15 +47,17 @@ export const OwnerDashboard: React.FC = () => {
       setSubmissionsCount(labsData.submissions.length);
       setProjectsCount(projects.length);
     } catch (err: any) {
-      setError(err.message || 'Unable to load workspace overview.');
+      if (!silent) setError(err.message || 'Unable to load workspace overview.');
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     loadWorkspaceOverview();
   }, [loadWorkspaceOverview]);
+
+  useAutoSync(() => loadWorkspaceOverview(true));
 
   const currentDay = progress?.currentGlobalDayNumber || 1;
   const completedDays = progress?.completedDays || 0;
@@ -67,25 +69,14 @@ export const OwnerDashboard: React.FC = () => {
         title="Workspace Overview"
         description="Your personal learning summary and next recommended step."
         actions={
-          <>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={loadWorkspaceOverview}
-              disabled={isLoading}
-              icon={<RefreshCw size={13} className={isLoading ? 'animate-spin' : ''} />}
-            >
-              Refresh
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<ArrowRight size={14} />}
-              onClick={() => navigate(`/learning-path?day=${currentDay}`)}
-            >
-              {completedDays === 0 ? 'Start Day 01' : `Continue Day ${currentDay}`}
-            </Button>
-          </>
+          <Button
+            variant="primary"
+            size="sm"
+            icon={<ArrowRight size={14} />}
+            onClick={() => navigate(`/learning-path?focusDay=${currentDay}`)}
+          >
+            {completedDays === 0 ? 'Start Day 01' : `Continue Day ${currentDay}`}
+          </Button>
         }
       />
 
@@ -95,7 +86,7 @@ export const OwnerDashboard: React.FC = () => {
             <AlertCircle size={14} />
             <span>{error}</span>
           </div>
-          <button type="button" onClick={loadWorkspaceOverview} className="underline font-mono">
+          <button type="button" onClick={() => loadWorkspaceOverview()} className="underline font-mono">
             Retry
           </button>
         </div>

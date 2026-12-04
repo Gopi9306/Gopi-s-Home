@@ -1,17 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { CheckCircle2, RefreshCw, X } from 'lucide-react';
+import { CheckCircle2, X } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { PageHeader } from '../components/ui/PageHeader';
 import { LoadingState } from '../components/ui/LoadingState';
 import { LearningCategoriesSection } from '../components/dashboard/LearningCategoriesSection';
 import { api, ProgressSummaryResponse, LabSubmission } from '../services/api';
+import { useAutoSync } from '../hooks/useAutoSync';
 
 export const ProfessorDashboard: React.FC = () => {
   const [data, setData] = useState<ProgressSummaryResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
-  const [lastSyncedTime, setLastSyncedTime] = useState<string>('Just now');
 
   // Professor Feedback Submission State on a Lab
   const [feedbackSubmission, setFeedbackSubmission] = useState<LabSubmission | null>(null);
@@ -22,31 +21,25 @@ export const ProfessorDashboard: React.FC = () => {
 
   const loadDashboardData = useCallback(async (silent = false) => {
     if (!silent) setIsLoading(true);
-    else setIsRefreshing(true);
     setDbError(null);
 
     try {
       const summary = await api.getProgressSummary();
       setData(summary);
-      setLastSyncedTime(new Date().toLocaleTimeString());
     } catch (err: any) {
-      setDbError(err.message || 'Failed to load student progress records.');
+      if (!silent) {
+        setDbError(err.message || 'Failed to load student progress records.');
+      }
     } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
+      if (!silent) setIsLoading(false);
     }
   }, []);
 
-  // Initial load + Real-time auto-refresh polling every 8 seconds
   useEffect(() => {
     loadDashboardData();
-
-    const interval = setInterval(() => {
-      loadDashboardData(true);
-    }, 8000);
-
-    return () => clearInterval(interval);
   }, [loadDashboardData]);
+
+  useAutoSync(() => loadDashboardData(true));
 
   const handleOpenFeedback = (sub: LabSubmission) => {
     setFeedbackSubmission(sub);
@@ -80,16 +73,6 @@ export const ProfessorDashboard: React.FC = () => {
   }
 
   const progress = data?.progress;
-  const lastUpdatedFormatted = data?.lastUpdated
-    ? new Date(data.lastUpdated).toLocaleString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : 'Live';
-
   const streak = progress?.currentStreak || 0;
 
   return (
@@ -103,24 +86,6 @@ export const ProfessorDashboard: React.FC = () => {
       <PageHeader
         title="Student Progress & Review"
         description="Read-only academic overview of Gopinath's Cloud & DevOps track (G2R2)."
-        actions={
-          <>
-            <div className="px-3 py-1.5 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-xs font-mono text-[#525252]">
-              <span>Updated: {lastUpdatedFormatted === 'Live' ? lastSyncedTime : lastUpdatedFormatted}</span>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => loadDashboardData(true)}
-              disabled={isRefreshing}
-              className="h-9 border-[#E5E5E5] hover:border-[#111111] text-xs font-mono"
-              aria-label="Refresh student data"
-              icon={<RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />}
-            >
-              Refresh
-            </Button>
-          </>
-        }
       />
 
       {feedbackMsg && (
