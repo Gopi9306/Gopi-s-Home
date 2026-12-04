@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Award,
-  ShieldCheck,
   Calendar,
   CheckCircle2,
   Clock,
@@ -14,6 +13,9 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/ProgressBar';
+import { PageHeader } from '../components/ui/PageHeader';
+import { EmptyState } from '../components/ui/EmptyState';
+import { LoadingState } from '../components/ui/LoadingState';
 import { api, SkillItem } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -132,66 +134,24 @@ export const MySkillsPage: React.FC = () => {
   const masteredCount = skills.filter((s) => s.proficiency_level === 'Advanced' || s.learning_status === 'Mastered').length;
 
   return (
-    <div className="space-y-8">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E5E5E5]">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Award size={16} className="text-[#111111]" />
-            <span className="text-xs font-mono uppercase tracking-wider text-[#737373]">
-              Verified Competencies & Readiness
-            </span>
+    <div className="space-y-6">
+      <PageHeader
+        title="Skills"
+        description="12 technical domains evaluated from practical execution."
+        actions={
+          <div className="px-3 py-1.5 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-xs font-mono text-[#111111]">
+            Avg: {averageProficiency}% • {masteredCount} Advanced
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-            Cloud & DevOps Skills Matrix
-          </h1>
-          <p className="text-sm text-[#737373] mt-1 max-w-2xl">
-            Objective technical capability matrix across 12 engineering domains evaluated through verified lab artifacts, automated test benches, and infrastructure delivery.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-right">
-            <div className="text-[11px] font-mono uppercase text-[#737373]">Avg Competency</div>
-            <div className="text-lg font-bold text-[#111111] font-mono">
-              {averageProficiency}%
-            </div>
-          </div>
-          <div className="p-3 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-right">
-            <div className="text-[11px] font-mono uppercase text-[#737373]">Tracked Domains</div>
-            <div className="text-lg font-bold text-[#111111] font-mono">
-              {skills.length} Domains{' '}
-              <span className="text-xs font-normal text-[#737373]">({masteredCount} Adv)</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Manual Evaluation Policy Banner */}
-      <div className="p-4 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] flex items-start gap-3">
-        <ShieldCheck size={18} className="text-[#111111] shrink-0 mt-0.5" />
-        <div className="text-xs text-[#404040] space-y-1">
-          <p className="font-semibold text-[#111111]">
-            Strict Practical Competency Policy:
-          </p>
-          <p>
-            Proficiency levels (<strong>Beginner</strong>, <strong>Basic</strong>, <strong>Intermediate</strong>, <strong>Advanced</strong>) are updated manually by the Owner based on actual practical execution and troubleshooting mastery. Marking a lesson complete does not automatically increase technical proficiency.
-          </p>
-        </div>
-      </div>
+        }
+      />
 
       {averageProficiency === 0 && (
-        <div className="p-4 bg-[#FAFAFA] border border-[#111111] rounded-[6px] flex items-center gap-3">
-          <Award size={18} className="text-[#111111] shrink-0" />
-          <div className="text-xs text-[#404040]">
-            <p className="font-semibold text-[#111111]">
-              Your skills will appear as you complete practical work.
-            </p>
-            <p className="text-[#737373]">
-              All 12 technical domains start unassessed at 0%. Complete practical labs and record verified hands-on execution to evaluate technical proficiency.
-            </p>
-          </div>
-        </div>
+        <EmptyState
+          variant="highlight"
+          icon={<Award size={18} />}
+          title="Your skills will appear as you complete practical work."
+          description="All 12 technical domains start unassessed at 0% and are updated manually by the Owner based on hands-on execution."
+        />
       )}
 
       {/* Notifications */}
@@ -228,15 +188,9 @@ export const MySkillsPage: React.FC = () => {
 
       {/* Skills Grid */}
       {isLoading ? (
-        <div className="p-12 text-center border border-[#E5E5E5] rounded-[6px] bg-[#F5F5F5]">
-          <div className="w-5 h-5 border-2 border-[#111111] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-          <p className="text-xs font-mono uppercase text-[#737373]">Loading skills matrix from database...</p>
-        </div>
+        <LoadingState message="Loading skills matrix..." />
       ) : filteredSkills.length === 0 ? (
-        <div className="p-12 text-center border border-[#E5E5E5] rounded-[6px] bg-[#FFFFFF]">
-          <Award size={28} className="mx-auto text-[#737373] mb-3" />
-          <p className="text-sm font-medium text-[#111111]">No skill domains found in this category.</p>
-        </div>
+        <EmptyState icon={<Award size={26} />} title="No skill domains found in this category." />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filteredSkills.map((skill) => {
@@ -259,11 +213,6 @@ export const MySkillsPage: React.FC = () => {
                         <Badge variant="subtle" size="sm">
                           {skill.category}
                         </Badge>
-                        {skill.learning_status && (
-                          <span className="text-[10px] font-mono uppercase text-[#737373] tracking-wider">
-                            [{skill.learning_status}]
-                          </span>
-                        )}
                       </div>
                       <h3 className="font-bold text-base text-[#111111]">
                         {skill.name}

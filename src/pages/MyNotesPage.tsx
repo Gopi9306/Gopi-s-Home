@@ -21,6 +21,7 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { PageHeader } from '../components/ui/PageHeader';
 import { api, TechnicalNote, Doubt, ReflectionItem } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -402,57 +403,32 @@ export const MyNotesPage: React.FC = () => {
   });
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E5E5E5]">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <FileText size={16} className="text-[#111111]" />
-            <span className="text-xs font-mono uppercase tracking-wider text-[#737373]">
-              Engineering Knowledge Repository
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-            Technical Notes, Doubts & Reflections
-          </h1>
-          <p className="text-sm text-[#737373] mt-1 max-w-2xl">
-            Centralized engineering documentation, live incident triage records, and daily MCA learning reflections.
-          </p>
-        </div>
-
-        {/* Global Action Button */}
-        {isOwner && (
-          <div className="shrink-0">
-            {activeTab === 'notes' && (
-              <Button
-                onClick={openCreateNoteModal}
-                className="bg-[#111111] text-[#FFFFFF] hover:bg-[#222222] flex items-center gap-2 text-xs font-medium h-10"
-              >
-                <Plus size={15} />
-                <span>New Technical Note</span>
-              </Button>
-            )}
-            {activeTab === 'doubts' && (
-              <Button
-                onClick={openCreateDoubtModal}
-                className="bg-[#111111] text-[#FFFFFF] hover:bg-[#222222] flex items-center gap-2 text-xs font-medium h-10"
-              >
-                <Plus size={15} />
-                <span>Log Doubt & Solution</span>
-              </Button>
-            )}
-            {activeTab === 'reflections' && (
-              <Button
-                onClick={openCreateReflectionModal}
-                className="bg-[#111111] text-[#FFFFFF] hover:bg-[#222222] flex items-center gap-2 text-xs font-medium h-10"
-              >
-                <Plus size={15} />
-                <span>New Daily Reflection</span>
-              </Button>
-            )}
-          </div>
-        )}
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Notes"
+        description="Technical notes, troubleshooting logs, and daily reflections."
+        actions={
+          isOwner ? (
+            <>
+              {activeTab === 'notes' && (
+                <Button variant="primary" size="sm" onClick={openCreateNoteModal} icon={<Plus size={14} />} className="h-9">
+                  New Note
+                </Button>
+              )}
+              {activeTab === 'doubts' && (
+                <Button variant="primary" size="sm" onClick={openCreateDoubtModal} icon={<Plus size={14} />} className="h-9">
+                  Log Doubt
+                </Button>
+              )}
+              {activeTab === 'reflections' && (
+                <Button variant="primary" size="sm" onClick={openCreateReflectionModal} icon={<Plus size={14} />} className="h-9">
+                  New Reflection
+                </Button>
+              )}
+            </>
+          ) : undefined
+        }
+      />
 
       {/* Notifications */}
       {successMsg && (

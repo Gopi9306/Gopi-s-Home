@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Map,
   CheckCircle2,
   Clock,
   ChevronDown,
@@ -16,15 +15,20 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/ProgressBar';
-import { api, LearningDayItem, LearningWeekItem, CurriculumProgressData } from '../services/api';
+import { PageHeader } from '../components/ui/PageHeader';
+import { EmptyState } from '../components/ui/EmptyState';
+import { LoadingState } from '../components/ui/LoadingState';
+import { api, LearningDayItem, LearningWeekItem, CurriculumProgressData, PhaseProjectItem } from '../services/api';
 import { DailyLessonModal } from '../components/DailyLessonModal';
 import { WeeklyAssessmentModal } from '../components/WeeklyAssessmentModal';
+import { PhaseFinalProjectModal } from '../components/PhaseFinalProjectModal';
 
 export const LearningPathPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [weeks, setWeeks] = useState<LearningWeekItem[]>([]);
   const [days, setDays] = useState<LearningDayItem[]>([]);
+  const [phaseProjects, setPhaseProjects] = useState<PhaseProjectItem[]>([]);
   const [progress, setProgress] = useState<CurriculumProgressData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [dbError, setDbError] = useState<string | null>(null);
@@ -38,15 +42,22 @@ export const LearningPathPage: React.FC = () => {
   // Active Weekly Assessment Modal
   const [selectedAssessmentWeek, setSelectedAssessmentWeek] = useState<number | null>(null);
 
-  // Load curriculum from Supabase PostgreSQL engine
+  // Active Phase Final Project Modal
+  const [selectedProjectWeek, setSelectedProjectWeek] = useState<number | null>(null);
+
+  // Load curriculum from database
   const loadCurriculum = useCallback(async () => {
     setIsLoading(true);
     setDbError(null);
     try {
-      const data = await api.getCurriculum();
+      const [data, fetchedPhaseProjects] = await Promise.all([
+        api.getCurriculum(),
+        api.getPhaseProjects().catch(() => [] as PhaseProjectItem[]),
+      ]);
       setWeeks(data.weeks);
       setDays(data.days);
       setProgress(data.progress);
+      setPhaseProjects(fetchedPhaseProjects);
 
       // Default expand active week
       if (data.progress?.currentWeekNumber) {
@@ -110,62 +121,40 @@ export const LearningPathPage: React.FC = () => {
   });
 
   return (
-    <div className="space-y-8">
-      {/* ========================================================================= */}
-      {/* 1. HEADER SECTION */}
-      {/* ========================================================================= */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E5E5E5]">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Map size={16} className="text-[#111111]" />
-            <span className="text-xs font-mono uppercase tracking-wider text-[#737373]">
-              Cloud & DevOps Engineering Roadmap
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-            12-Week Learning Path (72 Days)
-          </h1>
-          <p className="text-sm text-[#737373] mt-1 max-w-2xl">
-            MCA Computer Science Cloud Engineering syllabus covering Linux, AWS, Docker, Kubernetes, Ansible, Terraform and Capstone.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {progress && (
+    <div className="space-y-6">
+      <PageHeader
+        title="Learning Path"
+        description="12 structured phases (72 daily lessons) covering Linux, Networking, AWS, Containers, IaC, and CI/CD."
+        actions={
+          progress && progress.completedDays > 0 ? (
             <Button
               variant="primary"
               size="sm"
               icon={<RotateCcw size={14} />}
               onClick={() => openDayLesson(progress.currentGlobalDayNumber)}
             >
-              {progress.completedDays === 0 ? 'Start Day 01' : `Continue Day ${progress.currentGlobalDayNumber}`}
+              Continue Day {progress.currentGlobalDayNumber}
             </Button>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
       {progress && progress.completedDays === 0 && (
-        <div className="p-4 bg-[#FAFAFA] border border-[#111111] rounded-[6px] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#111111] shrink-0" />
-            <div>
-              <p className="text-sm font-semibold text-[#111111]">
-                Your learning journey starts here.
-              </p>
-              <p className="text-xs text-[#737373]">
-                Begin with Day 01 to record authentic daily lesson progress and practical verification.
-              </p>
-            </div>
-          </div>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => openDayLesson(1)}
-            className="shrink-0"
-          >
-            Start Day 01
-          </Button>
-        </div>
+        <EmptyState
+          variant="highlight"
+          icon={<span className="w-2.5 h-2.5 rounded-full bg-[#111111] inline-block" />}
+          title="Your learning journey starts here."
+          description="Begin with Day 01 to record daily lesson progress and practical verification."
+          action={
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => openDayLesson(1)}
+            >
+              Start Day 01
+            </Button>
+          }
+        />
       )}
 
       {dbError && (
@@ -192,7 +181,7 @@ export const LearningPathPage: React.FC = () => {
               </div>
               <ProgressBar value={progress.completionPercentage} showPercent={false} size="md" />
               <p className="text-[11px] text-[#737373]">
-                Calculated live from persistent database records.
+                {progress.notStartedDays} days remaining in curriculum.
               </p>
             </div>
 
@@ -250,14 +239,7 @@ export const LearningPathPage: React.FC = () => {
         </div>
       </div>
 
-      {isLoading && (
-        <div className="p-12 text-center select-none">
-          <div className="w-7 h-7 border-2 border-[#111111] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs font-mono uppercase text-[#737373]">
-            Loading 72-Day Curriculum from Database...
-          </p>
-        </div>
-      )}
+      {isLoading && <LoadingState message="Loading 72-Day Curriculum..." />}
 
       {/* ========================================================================= */}
       {/* 4. 12-WEEK ROADMAP LIST */}
@@ -350,27 +332,50 @@ export const LearningPathPage: React.FC = () => {
 
                     {/* Weekly Project & Weekly Practical Assessment Badges */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {week.weekly_project_title && (
-                        <div className="p-3 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] flex flex-col justify-between">
-                          <div>
-                            <div className="flex items-center justify-between mb-1">
-                              <span className="text-[11px] font-mono uppercase font-semibold text-[#111111] flex items-center gap-1.5">
-                                <Layers size={13} />
-                                Weekly Project Deliverable
-                              </span>
-                              <Badge variant="code" size="sm">CAPSTONE</Badge>
-                            </div>
-                            <p className="text-xs font-semibold text-[#111111]">
-                              {week.weekly_project_title}
-                            </p>
-                            {week.weekly_project_desc && (
-                              <p className="text-[11px] text-[#737373] mt-1 leading-normal">
-                                {week.weekly_project_desc}
+                      {week.weekly_project_title && (() => {
+                        const fp = phaseProjects.find((p) => p.week_id === week.id);
+                        const fpStatus = fp?.status || 'Not Started';
+                        return (
+                          <div className="p-3.5 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] flex flex-col justify-between">
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-mono uppercase font-semibold text-[#111111] flex items-center gap-1.5">
+                                  <Layers size={13} />
+                                  Final Phase Project
+                                </span>
+                                <Badge variant={fpStatus === 'Submitted to GitHub' || fpStatus === 'Completed' ? 'solid' : 'outline'} size="sm">
+                                  {fpStatus}
+                                </Badge>
+                              </div>
+                              <p className="text-xs font-bold text-[#111111]">
+                                {week.weekly_project_title}
                               </p>
-                            )}
+                              {week.weekly_project_desc && (
+                                <p className="text-[11px] text-[#525252] leading-normal">
+                                  {week.weekly_project_desc}
+                                </p>
+                              )}
+                              {fp?.github_url && (
+                                <p className="text-[11px] font-mono text-[#111111] truncate">
+                                  GitHub: {fp.github_url}
+                                </p>
+                              )}
+                            </div>
+
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedProjectWeek(week.week_number);
+                              }}
+                              className="mt-3 w-full text-[11px] font-mono bg-[#FFFFFF]"
+                            >
+                              Open Final Project &amp; GitHub Workflow
+                            </Button>
                           </div>
-                        </div>
-                      )}
+                        );
+                      })()}
 
                       {week.weekly_assessment_title && (
                         <div className="p-3 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] flex flex-col justify-between">
@@ -410,71 +415,76 @@ export const LearningPathPage: React.FC = () => {
                     {/* Six learning days list */}
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <span className="text-[11px] font-mono uppercase text-[#737373]">
-                          Six Learning Days (Click to Open 16-Element Lesson View)
+                        <span className="text-[11px] font-mono uppercase text-[#525252]">
+                          Daily Lessons &amp; Practical Exercises
                         </span>
-                        <span className="text-xs font-mono text-[#737373]">
+                        <span className="text-xs font-mono text-[#525252]">
                           {week.daysCompleted} / 6 Days Completed
                         </span>
                       </div>
 
                       <div className="border border-[#E5E5E5] rounded-[6px] divide-y divide-[#E5E5E5] overflow-hidden">
-                        {weekDays.map((d) => (
-                          <div
-                            key={d.id}
-                            onClick={() => openDayLesson(d.global_day_number)}
-                            className={`p-3 text-xs flex items-center justify-between gap-3 cursor-pointer transition-colors ${
-                              d.status === 'In Progress'
-                                ? 'bg-[#FAFAFA] hover:bg-[#F0F0F0]'
-                                : d.status === 'Completed'
-                                ? 'bg-[#FFFFFF] hover:bg-[#FAFAFA]'
-                                : 'bg-[#FFFFFF] hover:bg-[#FAFAFA]'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5">
-                              {d.status === 'Completed' ? (
-                                <CheckCircle2 size={16} className="text-[#111111] shrink-0" />
-                              ) : d.status === 'In Progress' ? (
-                                <Clock size={16} className="text-[#111111] shrink-0 animate-pulse" />
-                              ) : (
-                                <Circle size={16} className="text-[#A3A3A3] shrink-0" />
-                              )}
-                              <div>
-                                <span className="font-mono text-[#737373] mr-2">
-                                  Day {d.global_day_number.toString().padStart(2, '0')}:
-                                </span>
-                                <span
-                                  className={`font-medium ${
-                                    d.status === 'In Progress'
-                                      ? 'text-[#111111] font-semibold'
-                                      : 'text-[#262626]'
-                                  }`}
-                                >
-                                  {d.title}
-                                </span>
+                        {weekDays.map((d) => {
+                          const isNextLesson = d.global_day_number === (progress?.currentGlobalDayNumber || 1) && d.status !== 'Completed';
+                          return (
+                            <button
+                              type="button"
+                              key={d.id}
+                              onClick={() => openDayLesson(d.global_day_number)}
+                              className={`w-full text-left p-3 text-xs flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                                isNextLesson
+                                  ? 'bg-[#FAFAFA] hover:bg-[#F0F0F0]'
+                                  : 'bg-[#FFFFFF] hover:bg-[#FAFAFA]'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {d.status === 'Completed' ? (
+                                  <CheckCircle2 size={16} className="text-[#111111] shrink-0" />
+                                ) : d.status === 'In Progress' ? (
+                                  <Clock size={16} className="text-[#111111] shrink-0" />
+                                ) : (
+                                  <Circle size={16} className="text-[#A3A3A3] shrink-0" />
+                                )}
+                                <div className="min-w-0 truncate">
+                                  <span className="font-mono text-[#525252] mr-2">
+                                    Day {d.global_day_number.toString().padStart(2, '0')}:
+                                  </span>
+                                  <span
+                                    className={`font-medium ${
+                                      isNextLesson || d.status === 'In Progress'
+                                        ? 'text-[#111111] font-semibold'
+                                        : 'text-[#262626]'
+                                    }`}
+                                  >
+                                    {d.title}
+                                  </span>
+                                </div>
                               </div>
-                            </div>
 
-                            <div className="flex items-center gap-3 shrink-0">
-                              <span className="text-[11px] font-mono text-[#737373] hidden md:inline">
-                                {d.focus_area}
-                              </span>
-                              <Badge
-                                variant={
-                                  d.status === 'Completed'
-                                    ? 'subtle'
-                                    : d.status === 'In Progress'
-                                    ? 'solid'
-                                    : 'outline'
-                                }
-                                size="sm"
-                              >
-                                {d.status}
-                              </Badge>
-                              <ArrowRight size={13} className="text-[#A3A3A3]" />
-                            </div>
-                          </div>
-                        ))}
+                              <div className="flex items-center gap-2 shrink-0">
+                                {isNextLesson && (
+                                  <Badge variant="solid" size="sm">NEXT</Badge>
+                                )}
+                                <span className="text-[11px] font-mono text-[#737373] hidden md:inline">
+                                  {d.focus_area}
+                                </span>
+                                <Badge
+                                  variant={
+                                    d.status === 'Completed'
+                                      ? 'subtle'
+                                      : d.status === 'In Progress'
+                                      ? 'solid'
+                                      : 'outline'
+                                  }
+                                  size="sm"
+                                >
+                                  {d.status}
+                                </Badge>
+                                <ArrowRight size={13} className="text-[#737373]" />
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
@@ -508,6 +518,22 @@ export const LearningPathPage: React.FC = () => {
           onSaved={loadCurriculum}
         />
       )}
+
+      {selectedProjectWeek !== null && (() => {
+        const targetWeek = weeks.find((w) => w.week_number === selectedProjectWeek);
+        if (!targetWeek) return null;
+        const targetWeekDays = days.filter((d) => d.week_id === targetWeek.id);
+        const targetPhaseProj = phaseProjects.find((p) => p.week_id === targetWeek.id) || null;
+        return (
+          <PhaseFinalProjectModal
+            week={targetWeek}
+            weekDays={targetWeekDays}
+            phaseProject={targetPhaseProj}
+            onClose={() => setSelectedProjectWeek(null)}
+            onSaved={loadCurriculum}
+          />
+        );
+      })()}
     </div>
   );
 };

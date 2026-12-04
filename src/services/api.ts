@@ -234,6 +234,20 @@ export interface CurriculumProgressData {
   currentStreak: number;
 }
 
+export interface PhaseProjectItem {
+  id: string;
+  week_id: string;
+  user_id: string;
+  title: string;
+  status: 'Not Started' | 'In Progress' | 'Completed' | 'Submitted to GitHub';
+  github_url?: string | null;
+  checklist_json?: string;
+  notes?: string;
+  submitted_at?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface ProgressSummaryResponse {
   progress: CurriculumProgressData;
   weeks: (LearningWeekItem & { completionPercent: number })[];
@@ -245,6 +259,14 @@ export interface ProgressSummaryResponse {
   inProgressLessons: LearningDayItem[];
   pendingLessons: LearningDayItem[];
   projects: ProjectItem[];
+  phaseProjects?: PhaseProjectItem[];
+  separatedMetrics?: {
+    dailyLessonsCompleted: number;
+    dailyExercisesLogged: number;
+    phasesCompleted: number;
+    finalProjectsCompleted: number;
+    githubSubmissions: number;
+  };
   projectStats: { total: number; completed: number; inProgress: number; planned: number };
   skills: SkillItem[];
   skillStats: { total: number; avgProficiency: number; levels: Record<string, number> };
@@ -746,5 +768,31 @@ export const api = {
       headers: { ...getAuthHeader() },
     });
     return handleResponse<ProgressSummaryResponse>(res);
+  },
+
+  // Final Phase Projects
+  async getPhaseProjects(): Promise<PhaseProjectItem[]> {
+    const res = await fetch('/api/db/phase-projects', {
+      headers: { ...getAuthHeader() },
+    });
+    return handleResponse<PhaseProjectItem[]>(res);
+  },
+
+  async updatePhaseProject(
+    weekId: string,
+    payload: {
+      title?: string;
+      status: 'Not Started' | 'In Progress' | 'Completed' | 'Submitted to GitHub';
+      github_url?: string;
+      checklist_json?: boolean[];
+      notes?: string;
+    }
+  ): Promise<{ success: boolean; phaseProject: PhaseProjectItem }> {
+    const res = await fetch(`/api/db/phase-projects/${weekId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+      body: JSON.stringify(payload),
+    });
+    return handleResponse<{ success: boolean; phaseProject: PhaseProjectItem }>(res);
   },
 };

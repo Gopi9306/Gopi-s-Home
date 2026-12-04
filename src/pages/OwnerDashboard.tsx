@@ -1,263 +1,259 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
-  Shield,
-  Database,
-  RefreshCw,
+  ArrowRight,
+  BookOpen,
   Terminal,
-  ArrowLeft,
+  FolderGit2,
+  Award,
+  FileText,
+  RefreshCw,
   CheckCircle2,
-  Sliders,
-  FileCode,
-  ToggleLeft,
-  ToggleRight
+  AlertCircle
 } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
-import { api } from '../services/api';
+import { ProgressBar } from '../components/ui/ProgressBar';
+import { PageHeader } from '../components/ui/PageHeader';
+import { api, CurriculumProgressData } from '../services/api';
 
 export const OwnerDashboard: React.FC = () => {
-  const [activeSprintWeek, setActiveSprintWeek] = useState(1);
-  const [mockStrictFilter, setMockStrictFilter] = useState(true);
-  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const navigate = useNavigate();
 
-  // Live database stats
+  const [progress, setProgress] = useState<CurriculumProgressData | null>(null);
   const [notesCount, setNotesCount] = useState<number>(0);
   const [tasksCount, setTasksCount] = useState<number>(0);
   const [submissionsCount, setSubmissionsCount] = useState<number>(0);
-  const [isLoadingStats, setIsLoadingStats] = useState(true);
-  const [dbStatus, setDbStatus] = useState<string>('Connected');
+  const [projectsCount, setProjectsCount] = useState<number>(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const loadDatabaseStats = async () => {
-    setIsLoadingStats(true);
+  const loadWorkspaceOverview = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
     try {
-      const [notes, tasks, labsData] = await Promise.all([
+      const [currProgress, notes, tasks, labsData, projects] = await Promise.all([
+        api.getCurriculumProgress(),
         api.getNotes(),
         api.getTasks(),
         api.getLabsAndSubmissions(),
+        api.getProjects(),
       ]);
+      setProgress(currProgress);
       setNotesCount(notes.length);
       setTasksCount(tasks.length);
       setSubmissionsCount(labsData.submissions.length);
-      setDbStatus('Supabase PostgreSQL Engine Operational');
+      setProjectsCount(projects.length);
     } catch (err: any) {
-      setDbStatus('Error: ' + err.message);
+      setError(err.message || 'Unable to load workspace overview.');
     } finally {
-      setIsLoadingStats(false);
+      setIsLoading(false);
     }
-  };
-
-  useEffect(() => {
-    loadDatabaseStats();
   }, []);
 
-  const triggerAction = (msg: string) => {
-    setActionMessage(msg);
-    setTimeout(() => setActionMessage(null), 3000);
-  };
+  useEffect(() => {
+    loadWorkspaceOverview();
+  }, [loadWorkspaceOverview]);
+
+  const currentDay = progress?.currentGlobalDayNumber || 1;
+  const completedDays = progress?.completedDays || 0;
+  const completionPercent = progress?.completionPercentage || 0;
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E5E5E5]">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Shield size={16} className="text-[#111111]" />
-            <span className="text-xs font-mono uppercase tracking-wider text-[#737373]">
-              Root Administration Workspace
-            </span>
+    <div className="space-y-6">
+      <PageHeader
+        title="Workspace Overview"
+        description="Your personal learning summary and next recommended step."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={loadWorkspaceOverview}
+              disabled={isLoading}
+              icon={<RefreshCw size={13} className={isLoading ? 'animate-spin' : ''} />}
+            >
+              Refresh
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<ArrowRight size={14} />}
+              onClick={() => navigate(`/learning-path?day=${currentDay}`)}
+            >
+              {completedDays === 0 ? 'Start Day 01' : `Continue Day ${currentDay}`}
+            </Button>
+          </>
+        }
+      />
+
+      {error && (
+        <div className="p-3 bg-[#F5F5F5] border border-[#111111] rounded-[6px] text-xs text-[#111111] flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertCircle size={14} />
+            <span>{error}</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-            Owner Control Dashboard
-          </h1>
-          <p className="text-sm text-[#737373] mt-1 max-w-2xl">
-            Internal master controls for curriculum authoring, sandbox configuration, student sprint pacing, and Supabase database persistence.
-          </p>
-        </div>
-
-        <Link to="/home">
-          <Button variant="outline" size="sm" icon={<ArrowLeft size={13} />}>
-            View Learning Records
-          </Button>
-        </Link>
-      </div>
-
-      {actionMessage && (
-        <div className="p-3 bg-[#111111] text-[#FFFFFF] rounded-[6px] text-xs font-mono flex items-center gap-2">
-          <CheckCircle2 size={14} />
-          <span>{actionMessage}</span>
+          <button type="button" onClick={loadWorkspaceOverview} className="underline font-mono">
+            Retry
+          </button>
         </div>
       )}
 
-      {/* Live Database Status Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <Card className="bg-[#FAFAFA]">
-          <div className="text-[11px] font-mono uppercase text-[#737373] mb-1">Database Engine</div>
-          <div className="font-bold text-sm text-[#111111] font-mono flex items-center gap-1.5">
-            <Database size={14} />
-            <span>PostgreSQL / Supabase</span>
+      {/* Key Metrics */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="flex flex-col justify-between">
+          <div>
+            <div className="text-[11px] font-mono uppercase text-[#737373] mb-1">
+              Curriculum Progress
+            </div>
+            <div className="text-2xl font-bold text-[#111111] font-mono">
+              {isLoading ? '—' : `${completedDays} / 72`}
+            </div>
           </div>
-          <div className="text-xs text-[#737373] mt-0.5 truncate">{dbStatus}</div>
+          <div className="mt-3">
+            <ProgressBar value={completionPercent} showPercent={false} size="sm" />
+            <span className="text-[11px] font-mono text-[#737373] mt-1.5 block">
+              {completionPercent}% completed
+            </span>
+          </div>
         </Card>
 
-        <Card className="bg-[#FAFAFA]">
-          <div className="text-[11px] font-mono uppercase text-[#737373] mb-1">Technical Notes</div>
-          <div className="font-bold text-xl text-[#111111] font-mono">
-            {isLoadingStats ? '...' : notesCount}
+        <Card className="flex flex-col justify-between">
+          <div className="text-[11px] font-mono uppercase text-[#737373] mb-1">
+            Lab Submissions
           </div>
-          <div className="text-xs text-[#737373]">Permanent Records</div>
+          <div className="text-2xl font-bold text-[#111111] font-mono">
+            {isLoading ? '—' : submissionsCount}
+          </div>
+          <span className="text-xs text-[#737373] mt-2">Practical artifacts submitted</span>
         </Card>
 
-        <Card className="bg-[#FAFAFA]">
-          <div className="text-[11px] font-mono uppercase text-[#737373] mb-1">Daily Tasks</div>
-          <div className="font-bold text-xl text-[#111111] font-mono">
-            {isLoadingStats ? '...' : tasksCount}
+        <Card className="flex flex-col justify-between">
+          <div className="text-[11px] font-mono uppercase text-[#737373] mb-1">
+            Portfolio Projects
           </div>
-          <div className="text-xs text-[#737373]">Active Action Items</div>
+          <div className="text-2xl font-bold text-[#111111] font-mono">
+            {isLoading ? '—' : projectsCount}
+          </div>
+          <span className="text-xs text-[#737373] mt-2">Documented builds</span>
         </Card>
 
-        <Card className="bg-[#FAFAFA]">
-          <div className="text-[11px] font-mono uppercase text-[#737373] mb-1">Lab Submissions</div>
-          <div className="font-bold text-xl text-[#111111] font-mono">
-            {isLoadingStats ? '...' : submissionsCount}
+        <Card className="flex flex-col justify-between">
+          <div className="text-[11px] font-mono uppercase text-[#737373] mb-1">
+            Notes &amp; Tasks
           </div>
-          <div className="text-xs text-[#737373]">Evidence Artifacts</div>
+          <div className="text-2xl font-bold text-[#111111] font-mono">
+            {isLoading ? '—' : `${notesCount} / ${tasksCount}`}
+          </div>
+          <span className="text-xs text-[#737373] mt-2">Saved notes / active tasks</span>
         </Card>
       </div>
 
-      {/* Control Panels */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Sprint & Syllabus Controller */}
-        <Card>
-          <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E5E5E5]">
-            <h3 className="font-bold text-base text-[#111111] flex items-center gap-2">
-              <Sliders size={16} />
-              <span>Sprint & Curriculum Configuration</span>
-            </h3>
-            <Badge variant="outline" size="sm">Admin</Badge>
-          </div>
-
-          <div className="space-y-4 text-xs">
-            <div>
-              <label className="block font-medium text-[#111111] mb-1.5 uppercase font-mono">
-                Set Active Learning Week
-              </label>
-              <div className="grid grid-cols-6 gap-1.5">
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((wk) => (
-                  <button
-                    key={wk}
-                    onClick={() => {
-                      setActiveSprintWeek(wk);
-                      triggerAction(`Active sprint switched to Week ${wk}`);
-                    }}
-                    className={`py-1.5 rounded-[4px] font-mono font-medium border text-center transition-colors ${
-                      activeSprintWeek === wk
-                        ? 'bg-[#111111] text-[#FFFFFF] border-[#111111]'
-                        : 'bg-[#FFFFFF] text-[#737373] border-[#E5E5E5] hover:border-[#111111]'
-                    }`}
-                  >
-                    W{wk}
-                  </button>
-                ))}
-              </div>
+      {/* Primary Next Step */}
+      <Card className="border-[#111111]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <Badge variant="solid" size="sm">NEXT STEP</Badge>
+              <span className="text-xs font-mono text-[#737373]">
+                Week {progress?.currentWeekNumber || 1} • Day {currentDay} of 72
+              </span>
             </div>
-
-            <div className="pt-3 border-t border-[#E5E5E5] flex items-center justify-between">
-              <div>
-                <span className="font-medium text-[#111111] block">Enforce Strict Black & White Tokens</span>
-                <span className="text-[#737373]">Audit component styles against monochrome tokens</span>
-              </div>
-              <button
-                onClick={() => {
-                  setMockStrictFilter(!mockStrictFilter);
-                  triggerAction(`Monochrome token enforcement: ${!mockStrictFilter ? 'Enabled' : 'Disabled'}`);
-                }}
-                className="text-[#111111]"
-              >
-                {mockStrictFilter ? <ToggleRight size={26} /> : <ToggleLeft size={26} className="text-[#A3A3A3]" />}
-              </button>
-            </div>
-          </div>
-        </Card>
-
-        {/* Database Operations */}
-        <Card>
-          <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E5E5E5]">
-            <h3 className="font-bold text-base text-[#111111] flex items-center gap-2">
-              <Database size={16} />
-              <span>Supabase Database Management</span>
-            </h3>
-            <Badge variant="solid" size="sm">16 Tables</Badge>
-          </div>
-
-          <div className="space-y-3 text-xs">
-            <p className="text-[#525252] leading-relaxed">
-              All 16 relational tables with Row Level Security (RLS) are active and persisted permanently to disk.
+            <h2 className="text-lg font-bold text-[#111111]">
+              {progress?.todayTopic || 'Linux Kernel, Shell Hierarchy & POSIX Filesystem Navigation'}
+            </h2>
+            <p className="text-xs text-[#525252] max-w-2xl leading-relaxed">
+              {progress?.todayObjective || 'Start your first daily lesson to build momentum across the 12-week Cloud & DevOps roadmap.'}
             </p>
-
-            <div className="space-y-2 pt-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-start text-xs font-mono"
-                icon={<RefreshCw size={13} />}
-                onClick={() => {
-                  loadDatabaseStats();
-                  triggerAction('Refreshed live record counts from PostgreSQL');
-                }}
-              >
-                Sync & Refresh Database Metrics
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full justify-start text-xs font-mono"
-                icon={<FileCode size={13} />}
-                onClick={() => triggerAction('Verified: supabase/schema.sql has all 16 tables with RLS')}
-              >
-                Inspect Supabase Migration File (schema.sql)
-              </Button>
-
-              <Button
-                variant="secondary"
-                size="sm"
-                className="w-full justify-start text-xs font-mono"
-                icon={<Terminal size={13} />}
-                onClick={() => triggerAction('Integrity Check: Foreign keys ON, 16 tables active, 0 orphan records')}
-              >
-                Run Database Foreign Key Integrity Audit
-              </Button>
-            </div>
           </div>
-        </Card>
-      </div>
 
-      {/* System Audit Log */}
-      <Card>
-        <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E5E5E5]">
-          <h3 className="font-bold text-xs uppercase tracking-wider font-mono text-[#111111]">
-            Database & System Audit Trail
-          </h3>
-          <span className="text-[11px] font-mono text-[#737373]">Live Session</span>
-        </div>
-
-        <div className="space-y-1.5 font-mono text-xs text-[#525252]">
-          <div className="flex items-center justify-between p-2 bg-[#F5F5F5] rounded-[4px]">
-            <span>[Phase 3] 16 PostgreSQL tables active with foreign keys and RLS</span>
-            <span className="text-[#111111]">OPERATIONAL</span>
-          </div>
-          <div className="flex items-center justify-between p-2 bg-[#F5F5F5] rounded-[4px]">
-            <span>[Storage] Supabase evidence-screenshots bucket (5MB quota, image MIME filter)</span>
-            <span className="text-[#111111]">ACTIVE</span>
-          </div>
-          <div className="flex items-center justify-between p-2 bg-[#F5F5F5] rounded-[4px]">
-            <span>[RBAC] Owner full CRUD + Professor read-only access enforced</span>
-            <span className="text-[#111111]">VERIFIED</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              variant="primary"
+              size="md"
+              icon={<CheckCircle2 size={15} />}
+              onClick={() => navigate(`/learning-path?day=${currentDay}`)}
+            >
+              Open Lesson
+            </Button>
           </div>
         </div>
       </Card>
+
+      {/* Quick Sections */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Link to="/home" className="block group">
+          <Card variant="interactive" className="h-full flex flex-col justify-between">
+            <div>
+              <BookOpen size={18} className="text-[#111111] mb-3" />
+              <h3 className="font-bold text-sm text-[#111111]">Daily Home</h3>
+              <p className="text-xs text-[#737373] mt-1">
+                Today&apos;s focus, upcoming lesson, and personal checklist.
+              </p>
+            </div>
+            <span className="text-xs font-mono text-[#111111] mt-4 inline-flex items-center gap-1 group-hover:underline">
+              Open Home <ArrowRight size={12} />
+            </span>
+          </Card>
+        </Link>
+
+        <Link to="/practical-labs" className="block group">
+          <Card variant="interactive" className="h-full flex flex-col justify-between">
+            <div>
+              <Terminal size={18} className="text-[#111111] mb-3" />
+              <h3 className="font-bold text-sm text-[#111111]">Practical Labs</h3>
+              <p className="text-xs text-[#737373] mt-1">
+                12 hands-on labs with evidence &amp; screenshot uploads.
+              </p>
+            </div>
+            <span className="text-xs font-mono text-[#111111] mt-4 inline-flex items-center gap-1 group-hover:underline">
+              View Labs <ArrowRight size={12} />
+            </span>
+          </Card>
+        </Link>
+
+        <Link to="/projects" className="block group">
+          <Card variant="interactive" className="h-full flex flex-col justify-between">
+            <div>
+              <FolderGit2 size={18} className="text-[#111111] mb-3" />
+              <h3 className="font-bold text-sm text-[#111111]">Projects</h3>
+              <p className="text-xs text-[#737373] mt-1">
+                Document architecture, repositories, and live demos.
+              </p>
+            </div>
+            <span className="text-xs font-mono text-[#111111] mt-4 inline-flex items-center gap-1 group-hover:underline">
+              Manage Projects <ArrowRight size={12} />
+            </span>
+          </Card>
+        </Link>
+
+        <Link to="/my-skills" className="block group">
+          <Card variant="interactive" className="h-full flex flex-col justify-between">
+            <div>
+              <Award size={18} className="text-[#111111] mb-3" />
+              <h3 className="font-bold text-sm text-[#111111]">Skills &amp; Notes</h3>
+              <p className="text-xs text-[#737373] mt-1">
+                Update competency levels and record engineering notes.
+              </p>
+            </div>
+            <span className="text-xs font-mono text-[#111111] mt-4 inline-flex items-center gap-1 group-hover:underline">
+              Open Matrix <ArrowRight size={12} />
+            </span>
+          </Card>
+        </Link>
+      </div>
+
+      {/* Direct link to Progress & Notes */}
+      <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-[#737373]">
+        <Link to="/my-notes" className="inline-flex items-center gap-1.5 hover:text-[#111111] underline">
+          <FileText size={13} />
+          <span>Open Notes, Doubts &amp; Reflections</span>
+        </Link>
+        <Link to="/progress" className="inline-flex items-center gap-1.5 hover:text-[#111111] underline">
+          <span>View Detailed Progress Analytics</span>
+        </Link>
+      </div>
     </div>
   );
 };

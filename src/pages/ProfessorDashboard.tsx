@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  GraduationCap,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -23,6 +22,9 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/ProgressBar';
+import { PageHeader } from '../components/ui/PageHeader';
+import { EmptyState } from '../components/ui/EmptyState';
+import { LoadingState } from '../components/ui/LoadingState';
 import { api, ProgressSummaryResponse, LabSubmission } from '../services/api';
 
 export const ProfessorDashboard: React.FC = () => {
@@ -103,24 +105,19 @@ export const ProfessorDashboard: React.FC = () => {
   };
 
   if (isLoading && !data) {
-    return (
-      <div className="p-16 text-center border border-[#E5E5E5] rounded-[6px] bg-[#F5F5F5]">
-        <div className="w-6 h-6 border-2 border-[#111111] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-        <p className="text-xs font-mono uppercase text-[#737373]">Loading student academic oversight records...</p>
-      </div>
-    );
+    return <LoadingState message="Loading student academic oversight records..." />;
   }
 
   const progress = data?.progress;
   const daysTotal = data?.daysTotal || 72;
   const daysCompleted = data?.daysCompleted || 0;
-  const daysInProgress = data?.daysInProgress || 0;
-  const daysPending = data?.daysPending || 0;
   const completedLessons = data?.completedLessons || [];
   const inProgressLessons = data?.inProgressLessons || [];
   const pendingLessons = data?.pendingLessons || [];
   const submissions = data?.submissions || [];
   const projects = data?.projects || [];
+  const weeks = data?.weeks || [];
+  const phaseProjects = data?.phaseProjects || [];
   const skills = data?.skills || [];
   const assessments = data?.assessments || [];
   const reflections = data?.reflections || [];
@@ -135,8 +132,16 @@ export const ProfessorDashboard: React.FC = () => {
       })
     : 'Live';
 
-  // Extract all student GitHub evidence links across projects and practical labs
+  // Extract student GitHub links ONLY from Final Phase Projects and Portfolio Projects (never daily exercises)
   const githubEvidenceList = [
+    ...phaseProjects
+      .filter((pp) => pp.status === 'Submitted to GitHub' && pp.github_url)
+      .map((pp) => ({
+        title: `Final Project: ${pp.title}`,
+        category: pp.week_id.toUpperCase(),
+        url: pp.github_url as string,
+        status: pp.status,
+      })),
     ...projects
       .filter((p) => p.github_url)
       .map((p) => ({
@@ -145,70 +150,32 @@ export const ProfessorDashboard: React.FC = () => {
         url: p.github_url as string,
         status: p.status,
       })),
-    ...submissions
-      .filter((s) => s.repository_url)
-      .map((s) => ({
-        title: `Lab: ${s.lab_title || s.lab_code || 'Practical Lab'}`,
-        category: s.lab_category || 'Hands-on Lab',
-        url: s.repository_url as string,
-        status: s.status,
-      })),
   ];
 
   return (
-    <div className="space-y-8">
-      {/* 1. STUDENT LEARNING OVERVIEW & ACADEMIC HEADER */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#E5E5E5]">
-        <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <GraduationCap size={17} className="text-[#111111]" />
-            <span className="text-xs font-mono uppercase tracking-wider text-[#737373]">
-              Academic Faculty Mentorship Portal — Strictly Read-Only
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-            Student Performance & Verification Dashboard
-          </h1>
-          <p className="text-sm text-[#737373] mt-1 max-w-2xl">
-            Live evaluation of student deliverables, architecture source code, laboratory executions, and daily MCA learning reflections.
-          </p>
-        </div>
-
-        {/* Sync Status & Student Identity Pill */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="p-3 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-right">
-            <div className="text-[10px] font-mono uppercase text-[#737373]">Candidate Identity</div>
-            <div className="text-xs font-bold text-[#111111] font-mono">
-              Gopinath <span className="font-normal text-[#737373]">(MCA Track)</span>
+    <div className="space-y-6">
+      <PageHeader
+        title="Student Progress & Review"
+        description="Read-only academic overview of Gopinath's Cloud & DevOps track (Mentor: Dr. K. Ramanathan)."
+        actions={
+          <>
+            <div className="px-3 py-1.5 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-xs font-mono text-[#525252]">
+              <span>Updated: {lastUpdatedFormatted === 'Live' ? lastSyncedTime : lastUpdatedFormatted}</span>
             </div>
-            <div className="text-[10px] font-mono text-[#737373] mt-0.5">
-              Mentor: Dr. K. Ramanathan
-            </div>
-          </div>
-
-          <div className="p-3 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-right">
-            <div className="text-[10px] font-mono uppercase text-[#737373]">Database Sync</div>
-            <div className="text-xs font-bold text-[#111111] font-mono flex items-center justify-end gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#111111] animate-pulse"></span>
-              <span>{lastSyncedTime}</span>
-            </div>
-            <div className="text-[10px] font-mono text-[#737373] mt-0.5">
-              Last Record: {lastUpdatedFormatted}
-            </div>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => loadDashboardData(true)}
-            disabled={isRefreshing}
-            className="h-14 border-[#E5E5E5] hover:border-[#111111] text-xs font-mono"
-            title="Refresh Live Data"
-          >
-            <RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />
-          </Button>
-        </div>
-      </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => loadDashboardData(true)}
+              disabled={isRefreshing}
+              className="h-9 border-[#E5E5E5] hover:border-[#111111] text-xs font-mono"
+              aria-label="Refresh student data"
+              icon={<RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />}
+            >
+              Refresh
+            </Button>
+          </>
+        }
+      />
 
       {feedbackMsg && (
         <div className="p-3.5 bg-[#FFFFFF] border border-[#111111] rounded-[6px] text-xs font-mono text-[#111111] flex items-center gap-2">
@@ -237,8 +204,8 @@ export const ProfessorDashboard: React.FC = () => {
           <p className="text-xs font-mono text-[#444444] mt-1 truncate">
             Day {progress?.currentGlobalDayNumber || 1}: {progress?.todayTopic || 'Linux Administration'}
           </p>
-          <span className="text-[10px] font-mono text-[#737373] mt-2 block">
-            Objective: {progress?.todayObjective?.slice(0, 48)}...
+          <span className="text-[11px] text-[#737373] mt-2 line-clamp-2">
+            {progress?.todayObjective}
           </span>
         </Card>
 
@@ -294,14 +261,14 @@ export const ProfessorDashboard: React.FC = () => {
       </div>
 
       {/* 3. SECTION NAVIGATION PILLS */}
-      <div className="border-b border-[#E5E5E5] flex items-center gap-2 overflow-x-auto pb-1">
+      <div className="border-b border-[#E5E5E5] flex items-center gap-2 overflow-x-auto pb-3">
         {[
-          { key: 'timeline', label: `Activity Timeline (${history.length})` },
-          { key: 'curriculum', label: `Daily Status (${daysCompleted} Done / ${daysInProgress} Active / ${daysPending} Pending)` },
-          { key: 'labs', label: `Lab Submissions & Evidence (${submissions.length})` },
-          { key: 'projects', label: `Projects & GitHub Links (${projects.length})` },
-          { key: 'skills', label: `Skill Matrix (${skills.length})` },
-          { key: 'assessments', label: `Assessments & Reflections (${assessments.length})` },
+          { key: 'timeline', label: `Timeline (${history.length})` },
+          { key: 'curriculum', label: `Lessons (${daysCompleted}/${daysTotal})` },
+          { key: 'labs', label: `Lab Reviews (${submissions.length})` },
+          { key: 'projects', label: `Projects (${projects.length})` },
+          { key: 'skills', label: `Skills (${skills.length})` },
+          { key: 'assessments', label: `Assessments & Reflections` },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -338,9 +305,7 @@ export const ProfessorDashboard: React.FC = () => {
           </div>
 
           {history.length === 0 ? (
-            <div className="p-12 text-center border border-[#E5E5E5] rounded-[6px] bg-[#FFFFFF] text-xs font-mono text-[#737373]">
-              No activity yet
-            </div>
+            <EmptyState title="No activity yet" />
           ) : (
             <div className="relative pl-6 space-y-5 border-l-2 border-[#111111]">
               {history.map((event, idx) => (
@@ -509,9 +474,7 @@ export const ProfessorDashboard: React.FC = () => {
           </div>
 
           {submissions.length === 0 ? (
-            <div className="p-12 text-center border border-[#E5E5E5] rounded-[6px] bg-[#FFFFFF] text-xs font-mono text-[#737373]">
-              No lab submissions yet.
-            </div>
+            <EmptyState title="No lab submissions yet." />
           ) : (
             <div className="space-y-5">
               {submissions.map((sub) => (
@@ -617,14 +580,16 @@ export const ProfessorDashboard: React.FC = () => {
                             <ImageIcon size={12} />
                             <span>Practical Evidence Screenshot</span>
                           </span>
-                          <div
+                          <button
+                            type="button"
+                            aria-label={`Expand ${sub.lab_title || 'Lab'} screenshot`}
                             onClick={() =>
                               setPreviewImage({
                                 url: sub.evidence_screenshot_url as string,
                                 title: `${sub.lab_title || 'Lab'} Verification Screenshot`,
                               })
                             }
-                            className="cursor-pointer border border-[#E5E5E5] rounded-[6px] overflow-hidden group relative bg-[#F5F5F5] aspect-video flex items-center justify-center max-h-48"
+                            className="w-full cursor-pointer border border-[#E5E5E5] rounded-[6px] overflow-hidden group relative bg-[#F5F5F5] aspect-video flex items-center justify-center max-h-48"
                           >
                             <img
                               src={sub.evidence_screenshot_url}
@@ -635,7 +600,7 @@ export const ProfessorDashboard: React.FC = () => {
                               <ExternalLink size={14} />
                               <span>Click to Expand</span>
                             </div>
-                          </div>
+                          </button>
                         </div>
                       )}
 
@@ -674,6 +639,108 @@ export const ProfessorDashboard: React.FC = () => {
           ========================================================================= */}
       {activeSection === 'projects' && (
         <div className="space-y-8">
+          {/* Final Phase Projects (Read-Only Oversight) */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E5E5E5]">
+              <div>
+                <h2 className="text-lg font-bold text-[#111111] flex items-center gap-2">
+                  <Layers size={17} />
+                  <span>Final Phase Projects (12 Phases)</span>
+                </h2>
+                <p className="text-xs text-[#737373]">
+                  Phase completion, final project status, and submitted GitHub repository links
+                </p>
+              </div>
+              <span className="text-xs font-mono text-[#737373]">
+                {phaseProjects.filter((p) => p.status === 'Submitted to GitHub').length} / {weeks.length || 12} Submitted
+              </span>
+            </div>
+
+            {/* Mobile Cards (< md) */}
+            <div className="md:hidden space-y-2.5">
+              {weeks.map((wk) => {
+                const fp = phaseProjects.find((p) => p.week_id === wk.id);
+                const fpStatus = fp?.status || 'Not Started';
+                return (
+                  <Card key={wk.id} padding="sm" className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold text-[#111111]">
+                        Phase {wk.week_number.toString().padStart(2, '0')} • {wk.daysCompleted}/{wk.daysTotal} days
+                      </span>
+                      <Badge variant={fpStatus === 'Submitted to GitHub' || fpStatus === 'Completed' ? 'solid' : 'outline'} size="sm">
+                        {fpStatus}
+                      </Badge>
+                    </div>
+                    <p className="text-xs font-semibold text-[#111111]">
+                      {wk.weekly_project_title || wk.title}
+                    </p>
+                    {fp?.github_url ? (
+                      <a
+                        href={fp.github_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-mono text-[#111111] underline inline-flex items-center gap-1 break-all"
+                      >
+                        <span>{fp.github_url}</span>
+                        <ExternalLink size={10} className="shrink-0" />
+                      </a>
+                    ) : (
+                      <p className="text-[11px] font-mono text-[#737373]">Not submitted</p>
+                    )}
+                  </Card>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table (>= md) */}
+            <div className="hidden md:block overflow-x-auto border border-[#E5E5E5] rounded-[6px]">
+              <table className="w-full text-xs font-mono">
+                <thead className="bg-[#F5F5F5] border-b border-[#E5E5E5] text-[#525252] text-[11px] uppercase">
+                  <tr>
+                    <th className="py-2.5 px-4 text-left">Phase</th>
+                    <th className="py-2.5 px-4 text-left">Phase Progress</th>
+                    <th className="py-2.5 px-4 text-left">Final Project</th>
+                    <th className="py-2.5 px-4 text-left">Status</th>
+                    <th className="py-2.5 px-4 text-left">GitHub Repository</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E5E5E5]">
+                  {weeks.map((wk) => {
+                    const fp = phaseProjects.find((p) => p.week_id === wk.id);
+                    const fpStatus = fp?.status || 'Not Started';
+                    return (
+                      <tr key={wk.id} className="hover:bg-[#FAFAFA]">
+                        <td className="py-2.5 px-4 font-bold text-[#111111]">W{wk.week_number.toString().padStart(2, '0')}</td>
+                        <td className="py-2.5 px-4 text-[#525252]">{wk.daysCompleted}/{wk.daysTotal} days</td>
+                        <td className="py-2.5 px-4 text-[#111111]">{wk.weekly_project_title || wk.title}</td>
+                        <td className="py-2.5 px-4">
+                          <Badge variant={fpStatus === 'Submitted to GitHub' || fpStatus === 'Completed' ? 'solid' : 'outline'} size="sm">
+                            {fpStatus}
+                          </Badge>
+                        </td>
+                        <td className="py-2.5 px-4">
+                          {fp?.github_url ? (
+                            <a
+                              href={fp.github_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[#111111] underline inline-flex items-center gap-1"
+                            >
+                              <span>{fp.github_url}</span>
+                              <ExternalLink size={10} />
+                            </a>
+                          ) : (
+                            <span className="text-[#737373]">Not submitted</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           {/* Portfolio Projects Cards */}
           <div className="space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-[#E5E5E5]">
@@ -693,9 +760,7 @@ export const ProfessorDashboard: React.FC = () => {
 
             <div className="space-y-4">
               {projects.length === 0 ? (
-                <div className="p-12 text-center border border-[#E5E5E5] rounded-[6px] bg-[#FFFFFF] text-xs font-mono text-[#737373]">
-                  No projects added yet.
-                </div>
+                <EmptyState title="No projects added yet." />
               ) : (
                 projects.map((proj) => (
                   <Card key={proj.id} className="border-[#E5E5E5] space-y-3">
@@ -796,7 +861,36 @@ export const ProfessorDashboard: React.FC = () => {
               </span>
             </div>
 
-            <div className="overflow-x-auto border border-[#E5E5E5] rounded-[6px]">
+            {/* Mobile Cards (< md) */}
+            <div className="md:hidden space-y-2.5">
+              {githubEvidenceList.length === 0 ? (
+                <div className="p-6 text-center border border-[#E5E5E5] rounded-[6px] text-xs font-mono text-[#737373]">
+                  No repository evidence submitted yet.
+                </div>
+              ) : (
+                githubEvidenceList.map((item, i) => (
+                  <Card key={i} padding="sm" className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#111111]">{item.title}</span>
+                      <Badge variant="subtle" size="sm">{item.status}</Badge>
+                    </div>
+                    <div className="text-[11px] font-mono text-[#525252]">{item.category}</div>
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-mono text-[#111111] underline inline-flex items-center gap-1 break-all"
+                    >
+                      <span>{item.url}</span>
+                      <ExternalLink size={10} className="shrink-0" />
+                    </a>
+                  </Card>
+                ))
+              )}
+            </div>
+
+            {/* Desktop Table (>= md) */}
+            <div className="hidden md:block overflow-x-auto border border-[#E5E5E5] rounded-[6px]">
               <table className="w-full text-xs font-mono">
                 <thead className="bg-[#F5F5F5] border-b border-[#E5E5E5] text-[#737373] text-[11px] uppercase">
                   <tr>
@@ -996,9 +1090,7 @@ export const ProfessorDashboard: React.FC = () => {
 
             <div className="space-y-4">
               {reflections.length === 0 ? (
-                <div className="p-8 text-center border border-[#E5E5E5] rounded-[6px] bg-[#FFFFFF] text-xs font-mono text-[#737373]">
-                  No reflections recorded yet.
-                </div>
+                <EmptyState variant="compact" title="No reflections recorded yet." />
               ) : (
                 reflections.map((ref) => (
                   <Card key={ref.id} className="border-[#E5E5E5] space-y-3">
@@ -1056,6 +1148,8 @@ export const ProfessorDashboard: React.FC = () => {
             <div className="flex items-center justify-between p-4 border-b border-[#E5E5E5]">
               <h3 className="font-bold text-sm text-[#111111]">{previewImage.title}</h3>
               <button
+                type="button"
+                aria-label="Close image preview"
                 onClick={() => setPreviewImage(null)}
                 className="text-[#737373] hover:text-[#111111] p-1"
               >
@@ -1089,6 +1183,8 @@ export const ProfessorDashboard: React.FC = () => {
                 Academic Lab Evaluation
               </h3>
               <button
+                type="button"
+                aria-label="Close evaluation modal"
                 onClick={() => setFeedbackSubmission(null)}
                 className="text-[#737373] hover:text-[#111111]"
               >

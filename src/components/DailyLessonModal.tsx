@@ -74,9 +74,7 @@ export const DailyLessonModal: React.FC<DailyLessonModalProps> = ({
   // Interactive Completion Checklist
   const [checkedItems, setCheckedItems] = useState<Record<number, boolean>>({});
 
-  // Evidence Form State
-  const [repoUrl, setRepoUrl] = useState('');
-  const [codeLink, setCodeLink] = useState('');
+  // Local Exercise Notes & Proof State (No GitHub required for daily exercises)
   const [implNotes, setImplNotes] = useState('');
   const [resultDesc, setResultDesc] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -144,13 +142,13 @@ export const DailyLessonModal: React.FC<DailyLessonModalProps> = ({
     setTimeout(() => setCopiedIndex(null), 2000);
   };
 
-  // Submit Evidence
+  // Save Local Practice Notes & Optional Screenshot (No GitHub required)
   const handleSubmitEvidence = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!day) return;
 
-    if (!repoUrl.trim() && !codeLink.trim() && !implNotes.trim() && !resultDesc.trim() && !selectedFile) {
-      setEvidenceError('Please provide at least a GitHub link, code link, notes, or screenshot.');
+    if (!implNotes.trim() && !resultDesc.trim() && !selectedFile) {
+      setEvidenceError('Please provide implementation notes, observed output, or a local screenshot.');
       return;
     }
 
@@ -167,8 +165,8 @@ export const DailyLessonModal: React.FC<DailyLessonModalProps> = ({
       }
 
       const res = await api.submitDayEvidence(day.global_day_number, {
-        repository_url: repoUrl.trim(),
-        code_link: codeLink.trim(),
+        repository_url: '',
+        code_link: '',
         implementation_notes: implNotes.trim(),
         result_description: resultDesc.trim(),
         evidence_screenshot_url: uploadedScreenshotUrl,
@@ -176,16 +174,15 @@ export const DailyLessonModal: React.FC<DailyLessonModalProps> = ({
 
       if (res.success && res.submission) {
         setSubmissions((prev) => [res.submission, ...prev]);
-        setRepoUrl('');
-        setCodeLink('');
         setImplNotes('');
         setResultDesc('');
         setSelectedFile(null);
-        setSuccessMessage('Practical evidence saved permanently.');
+        setSuccessMessage('Local exercise notes saved.');
         setTimeout(() => setSuccessMessage(null), 3500);
+        if (onStatusUpdated) onStatusUpdated();
       }
     } catch (err: any) {
-      setEvidenceError(err.message || 'Error saving evidence.');
+      setEvidenceError(err.message || 'Error saving exercise notes.');
     } finally {
       setIsSubmittingEvidence(false);
     }
@@ -230,28 +227,9 @@ export const DailyLessonModal: React.FC<DailyLessonModalProps> = ({
     }
   };
 
-  // Update Status with Completion Gate
+  // Update Daily Progress Status (Not Started / In Progress / Completed)
   const handleUpdateStatus = async (newStatus: 'Not Started' | 'In Progress' | 'Completed') => {
-    if (!day) return;
-
-    if (newStatus === 'Completed') {
-      const checklistArray = (() => {
-        try {
-          return JSON.parse(day.completion_checklist_json || '[]');
-        } catch {
-          return [];
-        }
-      })();
-
-      const totalItems = checklistArray.length || 1;
-      const checkedCount = Object.values(checkedItems).filter(Boolean).length;
-
-      // Completion gate: at least 70% of checklist checked OR at least one evidence submission
-      if (checkedCount < Math.ceil(totalItems * 0.7) && submissions.length === 0) {
-        alert('Completion gate: Please complete the required checklist items or submit practical evidence before marking this day complete.');
-        return;
-      }
-    }
+    if (!day || !isOwner) return;
 
     setIsUpdatingStatus(true);
     try {
@@ -692,22 +670,18 @@ export const DailyLessonModal: React.FC<DailyLessonModalProps> = ({
             </div>
           )}
 
-          {/* 15. Evidence Submission */}
+          {/* 15. Local Exercise Notes & Proof (Optional, No GitHub Required) */}
           <div className="border border-[#E5E5E5] rounded-[6px] overflow-hidden">
             <button
+              type="button"
               onClick={() => setExpandEvidenceForm(!expandEvidenceForm)}
               className="w-full p-3 bg-[#FAFAFA] flex items-center justify-between text-left hover:bg-[#F0F0F0] transition-colors"
             >
               <div className="flex items-center gap-2">
                 <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#111111] flex items-center gap-1.5">
                   <Upload size={14} />
-                  15. Practical Evidence Submission ({submissions.length} Uploaded)
+                  15. Local Exercise Notes &amp; Proof ({submissions.length} Saved)
                 </span>
-                {submissions.length > 0 && (
-                  <Badge variant="subtle" size="sm">
-                    {submissions[0].status.toUpperCase()}
-                  </Badge>
-                )}
               </div>
               <span className="text-xs text-[#737373]">
                 {expandEvidenceForm ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
@@ -716,56 +690,50 @@ export const DailyLessonModal: React.FC<DailyLessonModalProps> = ({
 
             {expandEvidenceForm && (
               <div className="p-4 bg-[#FFFFFF] border-t border-[#E5E5E5] space-y-4">
-                {/* List of existing submissions */}
+                <p className="text-xs text-[#525252] bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] p-2.5">
+                  Complete daily exercises locally on your computer. No GitHub upload is required for daily lessons—only final phase projects are uploaded to GitHub.
+                </p>
+
+                {/* List of existing saved notes/proofs */}
                 {submissions.length > 0 && (
                   <div className="space-y-2 mb-4">
                     <span className="text-[11px] font-mono uppercase text-[#737373] block">
-                      Saved Submissions on File
+                      Saved Local Practice Records
                     </span>
                     {submissions.map((sub) => (
                       <div key={sub.id} className="p-3 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[4px] text-xs space-y-1.5">
                         <div className="flex items-center justify-between">
                           <span className="font-mono text-[#737373]">
-                            Submitted: {new Date(sub.submitted_at).toLocaleDateString()}
+                            Saved: {new Date(sub.submitted_at).toLocaleDateString()}
                           </span>
                           <Badge variant={sub.status === 'approved' ? 'solid' : 'outline'} size="sm">
                             {sub.status.toUpperCase()}
                           </Badge>
                         </div>
-                        {sub.repository_url && (
-                          <div className="text-[11px]">
-                            <span className="font-semibold">GitHub: </span>
-                            <a href={sub.repository_url} target="_blank" rel="noreferrer" className="underline font-mono">
-                              {sub.repository_url}
-                            </a>
-                          </div>
-                        )}
-                        {sub.code_link && (
-                          <div className="text-[11px]">
-                            <span className="font-semibold">Code Link: </span>
-                            <a href={sub.code_link} target="_blank" rel="noreferrer" className="underline font-mono">
-                              {sub.code_link}
-                            </a>
-                          </div>
-                        )}
                         {sub.implementation_notes && (
                           <p className="text-[11px] text-[#404040]">
                             <span className="font-semibold">Notes: </span>
                             {sub.implementation_notes}
                           </p>
                         )}
+                        {sub.result_description && (
+                          <p className="text-[11px] text-[#404040]">
+                            <span className="font-semibold">Result: </span>
+                            {sub.result_description}
+                          </p>
+                        )}
                         {sub.evidence_screenshot_url && (
                           <div className="flex items-center gap-1.5 pt-1">
                             <ImageIcon size={13} />
                             <a href={sub.evidence_screenshot_url} target="_blank" rel="noreferrer" className="underline font-mono text-[11px]">
-                              View Evidence Screenshot
+                              View Local Screenshot
                             </a>
                           </div>
                         )}
                         {sub.professor_feedback && (
                           <div className="pt-2 border-t border-[#E5E5E5] text-[11px]">
                             <span className="font-semibold text-[#111111]">Professor Review: </span>
-                            <span className="text-[#333333]">"{sub.professor_feedback}"</span>
+                            <span className="text-[#333333]">&quot;{sub.professor_feedback}&quot;</span>
                           </div>
                         )}
                       </div>
@@ -773,11 +741,11 @@ export const DailyLessonModal: React.FC<DailyLessonModalProps> = ({
                   </div>
                 )}
 
-                {/* Evidence Submission Form (Owner only) */}
+                {/* Local Practice Form (Owner only, No GitHub Fields) */}
                 {isOwner ? (
                   <form onSubmit={handleSubmitEvidence} className="space-y-3 pt-2 border-t border-[#E5E5E5]">
                     <span className="text-xs font-mono uppercase font-semibold text-[#111111] block">
-                      Submit New Hands-On Evidence
+                      Save Local Exercise Notes (Optional)
                     </span>
 
                     {evidenceError && (
@@ -786,36 +754,13 @@ export const DailyLessonModal: React.FC<DailyLessonModalProps> = ({
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[11px] font-mono uppercase text-[#737373] block mb-1">
-                          GitHub Repository URL
-                        </label>
-                        <Input
-                          placeholder="https://github.com/..."
-                          value={repoUrl}
-                          onChange={(e) => setRepoUrl(e.target.value)}
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-mono uppercase text-[#737373] block mb-1">
-                          Code Link / Gist / Artifact URL
-                        </label>
-                        <Input
-                          placeholder="https://gist.github.com/..."
-                          value={codeLink}
-                          onChange={(e) => setCodeLink(e.target.value)}
-                        />
-                      </div>
-                    </div>
-
                     <div>
                       <label className="text-[11px] font-mono uppercase text-[#737373] block mb-1">
-                        Implementation Notes
+                        What I Implemented Locally
                       </label>
                       <textarea
                         rows={2}
-                        placeholder="Key architectural choices, design patterns, parameters applied..."
+                        placeholder="Commands run, configuration tested, or key observations..."
                         value={implNotes}
                         onChange={(e) => setImplNotes(e.target.value)}
                         className="w-full p-2.5 bg-[#FFFFFF] border border-[#E5E5E5] rounded-[6px] text-xs font-sans text-[#111111] focus:outline-none focus:border-[#111111]"
@@ -824,10 +769,10 @@ export const DailyLessonModal: React.FC<DailyLessonModalProps> = ({
 
                     <div>
                       <label className="text-[11px] font-mono uppercase text-[#737373] block mb-1">
-                        Result Description
+                        Observed Output / Result
                       </label>
                       <Input
-                        placeholder="Terminal output verified, services healthy on port 80..."
+                        placeholder="e.g. Service running on localhost, all checks passed..."
                         value={resultDesc}
                         onChange={(e) => setResultDesc(e.target.value)}
                       />
@@ -835,7 +780,7 @@ export const DailyLessonModal: React.FC<DailyLessonModalProps> = ({
 
                     <div>
                       <label className="text-[11px] font-mono uppercase text-[#737373] block mb-1">
-                        Screenshot Upload (Supabase Storage)
+                        Optional Terminal Screenshot
                       </label>
                       <input
                         type="file"
@@ -847,12 +792,12 @@ export const DailyLessonModal: React.FC<DailyLessonModalProps> = ({
 
                     <Button
                       type="submit"
-                      variant="primary"
+                      variant="outline"
                       size="sm"
                       icon={<Upload size={13} />}
                       disabled={isSubmittingEvidence}
                     >
-                      {isSubmittingEvidence ? 'Uploading Artifact...' : 'Save Evidence to Database'}
+                      {isSubmittingEvidence ? 'Saving...' : 'Save Local Notes'}
                     </Button>
                   </form>
                 ) : (

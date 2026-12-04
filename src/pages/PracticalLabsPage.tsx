@@ -19,6 +19,9 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { PageHeader } from '../components/ui/PageHeader';
+import { EmptyState } from '../components/ui/EmptyState';
+import { LoadingState } from '../components/ui/LoadingState';
 import { api, PracticalLabItem, LabSubmission } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -193,31 +196,16 @@ export const PracticalLabsPage: React.FC = () => {
   const troubleshootingList: string[] = safeParse(activeLab?.troubleshooting_json, []);
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E5E5E5]">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Terminal size={16} className="text-[#111111]" />
-            <span className="text-xs font-mono uppercase tracking-wider text-[#737373]">
-              Cloud DevOps Engineering Sandbox
-            </span>
+    <div className="space-y-6">
+      <PageHeader
+        title="Practical Labs"
+        description="Select a lab from the catalog to view instructions and submit verification notes."
+        actions={
+          <div className="px-3 py-1.5 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-xs font-mono text-[#111111]">
+            {submissions.filter((s) => s.status === 'approved').length} / {labs.length} Approved
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-            Dedicated Practical Labs Workspace
-          </h1>
-          <p className="text-sm text-[#737373] mt-1 max-w-2xl">
-            Production-grade lab sandboxes validating infrastructure code with multi-channel Supabase evidence submission and faculty review.
-          </p>
-        </div>
-
-        <div className="p-3 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-right shrink-0">
-          <div className="text-[11px] font-mono uppercase text-[#737373]">Approved Submissions</div>
-          <div className="text-lg font-bold text-[#111111] font-mono">
-            {submissions.filter((s) => s.status === 'approved').length} / {labs.length}
-          </div>
-        </div>
-      </div>
+        }
+      />
 
       {saveSuccess && (
         <div className="p-3 bg-[#111111] text-[#FFFFFF] rounded-[6px] text-xs font-mono flex items-center gap-2">
@@ -253,20 +241,72 @@ export const PracticalLabsPage: React.FC = () => {
         ))}
       </div>
 
-      {isLoading && (
-        <div className="p-12 text-center select-none">
-          <div className="w-7 h-7 border-2 border-[#111111] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs font-mono uppercase text-[#737373]">
-            Retrieving labs and submissions from database...
-          </p>
-        </div>
-      )}
+      {isLoading && <LoadingState message="Loading labs and submissions..." />}
 
       {/* ===================================================================== */}
+      {/* Grid of Labs Catalog */}
+      <div className="space-y-3">
+        <h3 className="text-xs font-mono uppercase tracking-wider font-semibold text-[#111111]">
+          Available Lab Catalog ({filteredLabs.length})
+        </h3>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredLabs.map((lab) => {
+            const isSelected = selectedLabId === lab.id;
+            const sub = submissions.find((s) => s.lab_id === lab.id);
+
+            return (
+              <div
+                key={lab.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => setSelectedLabId(lab.id)}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedLabId(lab.id); } }}
+                className="text-left focus:outline-none focus:ring-1 focus:ring-[#111111] rounded-[8px]"
+              >
+              <Card
+                className={`cursor-pointer transition-all flex flex-col justify-between ${
+                  isSelected ? 'border-[#111111] ring-1 ring-[#111111] shadow-xs' : 'hover:border-[#111111]'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between text-xs mb-2">
+                    <span className="font-mono text-[#737373]">{lab.lab_code}</span>
+                    <Badge variant="code" size="sm">
+                      {lab.category}
+                    </Badge>
+                  </div>
+
+                  <h4 className="font-bold text-sm text-[#111111] mb-2 line-clamp-2">
+                    {lab.title}
+                  </h4>
+
+                  <p className="text-xs text-[#525252] line-clamp-2 mb-3">
+                    {lab.problem_statement || lab.description}
+                  </p>
+                </div>
+
+                <div className="pt-3 border-t border-[#E5E5E5] flex items-center justify-between text-[11px] font-mono text-[#737373]">
+                  <span className="flex items-center gap-1">
+                    <Clock size={12} />
+                    {lab.duration_minutes}m
+                  </span>
+                  <Badge variant={sub?.status === 'approved' ? 'solid' : sub ? 'subtle' : 'outline'} size="sm">
+                    {sub ? sub.status.toUpperCase() : 'NOT SUBMITTED'}
+                  </Badge>
+                </div>
+              </Card>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+
       {/* DEDICATED LAB WORKSPACE (ALL 10 SPECIFICATIONS) */}
       {/* ===================================================================== */}
       {!isLoading && activeLab && (
-        <div className="border-2 border-[#111111] rounded-[8px] bg-[#FFFFFF] shadow-sm overflow-hidden space-y-0">
+        <div className="border border-[#111111] rounded-[8px] bg-[#FFFFFF] overflow-hidden">
           
           {/* Workspace Title & Category Header */}
           <div className="p-4 sm:p-5 bg-[#FAFAFA] border-b border-[#E5E5E5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -474,9 +514,7 @@ export const PracticalLabsPage: React.FC = () => {
               </span>
 
               {activeSubmissions.length === 0 ? (
-                <div className="p-4 bg-[#FAFAFA] border border-[#E5E5E5] rounded-[6px] text-xs font-mono text-[#737373] text-center">
-                  No lab submissions yet.
-                </div>
+                <EmptyState variant="compact" title="No lab submissions yet." />
               ) : (
                 <div className="space-y-3">
                   {activeSubmissions.map((sub) => (
@@ -602,57 +640,6 @@ export const PracticalLabsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Grid of Labs Catalog */}
-      <div className="space-y-3">
-        <h3 className="text-xs font-mono uppercase tracking-wider font-semibold text-[#111111]">
-          Available Lab Catalog ({filteredLabs.length})
-        </h3>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredLabs.map((lab) => {
-            const isSelected = selectedLabId === lab.id;
-            const sub = submissions.find((s) => s.lab_id === lab.id);
-
-            return (
-              <Card
-                key={lab.id}
-                onClick={() => setSelectedLabId(lab.id)}
-                className={`cursor-pointer transition-all flex flex-col justify-between ${
-                  isSelected ? 'border-[#111111] ring-1 ring-[#111111] shadow-xs' : 'hover:border-[#111111]'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between text-xs mb-2">
-                    <span className="font-mono text-[#737373]">{lab.lab_code}</span>
-                    <Badge variant="code" size="sm">
-                      {lab.category}
-                    </Badge>
-                  </div>
-
-                  <h4 className="font-bold text-sm text-[#111111] mb-2 line-clamp-2">
-                    {lab.title}
-                  </h4>
-
-                  <p className="text-xs text-[#525252] line-clamp-2 mb-3">
-                    {lab.problem_statement || lab.description}
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-[#E5E5E5] flex items-center justify-between text-[11px] font-mono text-[#737373]">
-                  <span className="flex items-center gap-1">
-                    <Clock size={12} />
-                    {lab.duration_minutes}m
-                  </span>
-                  <Badge variant={sub?.status === 'approved' ? 'solid' : sub ? 'subtle' : 'outline'} size="sm">
-                    {sub ? sub.status.toUpperCase() : 'NOT SUBMITTED'}
-                  </Badge>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
-
       {/* Multi-Channel Evidence Submission Modal (Owner Only) */}
       {isSubmitModalOpen && submittingLab && (
         <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 overflow-y-auto">
@@ -665,6 +652,8 @@ export const PracticalLabsPage: React.FC = () => {
                 </h3>
               </div>
               <button
+                type="button"
+                aria-label="Close submission modal"
                 onClick={() => setIsSubmitModalOpen(false)}
                 className="text-[#737373] hover:text-[#111111]"
               >

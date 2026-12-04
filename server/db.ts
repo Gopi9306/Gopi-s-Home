@@ -267,6 +267,23 @@ export function initializeDatabase(): void {
       metadata TEXT DEFAULT '{}',
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
+
+    -- 17. phase_projects (Final Project per Phase + GitHub Submission Tracking)
+    CREATE TABLE IF NOT EXISTS phase_projects (
+      id TEXT PRIMARY KEY,
+      week_id TEXT NOT NULL UNIQUE REFERENCES learning_weeks(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'Not Started' CHECK (
+        status IN ('Not Started', 'In Progress', 'Completed', 'Submitted to GitHub')
+      ),
+      github_url TEXT,
+      checklist_json TEXT DEFAULT '[]',
+      notes TEXT,
+      submitted_at TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
   `);
 
   // Safe table upgrades for existing installations

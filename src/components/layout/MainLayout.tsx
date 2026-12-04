@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { MobileNav } from './MobileNav';
 import { Header } from './Header';
+import { PwaInstallPrompt } from '../ui/PwaInstallPrompt';
 
 export const MainLayout: React.FC = () => {
   return (
@@ -18,7 +19,8 @@ export const MainLayout: React.FC = () => {
         {/* Primary Page Content Area */}
         <div className="flex-1 flex flex-col min-w-0 bg-[#FFFFFF]">
           <Header />
-          <main className="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto">
+          <main className="flex-1 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:p-8 lg:pb-8 max-w-7xl w-full mx-auto min-w-0">
+            <PwaInstallPrompt />
             <Outlet />
           </main>
         </div>

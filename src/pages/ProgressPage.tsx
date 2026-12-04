@@ -15,6 +15,9 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { Button } from '../components/ui/Button';
+import { PageHeader } from '../components/ui/PageHeader';
+import { EmptyState } from '../components/ui/EmptyState';
+import { LoadingState } from '../components/ui/LoadingState';
 import { api, ProgressSummaryResponse } from '../services/api';
 
 export const ProgressPage: React.FC = () => {
@@ -53,12 +56,7 @@ export const ProgressPage: React.FC = () => {
   }, [loadProgressData]);
 
   if (isLoading && !data) {
-    return (
-      <div className="p-16 text-center border border-[#E5E5E5] rounded-[6px] bg-[#F5F5F5]">
-        <div className="w-6 h-6 border-2 border-[#111111] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-        <p className="text-xs font-mono uppercase text-[#737373]">Calculating real database progress metrics...</p>
-      </div>
-    );
+    return <LoadingState message="Calculating progress metrics..." />;
   }
 
   const progress = data?.progress;
@@ -74,46 +72,29 @@ export const ProgressPage: React.FC = () => {
   const activities = data?.activities || [];
 
   return (
-    <div className="space-y-8">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E5E5E5]">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <BarChart3 size={16} className="text-[#111111]" />
-            <span className="text-xs font-mono uppercase tracking-wider text-[#737373]">
-              Database Velocity & Milestones
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-            Curriculum Progress & Engineering Outcomes
-          </h1>
-          <p className="text-sm text-[#737373] mt-1 max-w-2xl">
-            Live metrics calculated from PostgreSQL database records tracking 72-day syllabus coverage, practical labs, and architecture projects.
-          </p>
-        </div>
-
-        {/* Sync Controls */}
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-right shrink-0">
-            <div className="text-[11px] font-mono uppercase text-[#737373]">Sync Status</div>
-            <div className="text-xs font-bold text-[#111111] font-mono flex items-center justify-end gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#111111] animate-pulse"></span>
-              <span>Live DB ({lastRefreshedAt})</span>
+    <div className="space-y-6">
+      <PageHeader
+        title="Progress"
+        description="Overall learning completion, skills, projects, and recent history."
+        actions={
+          <>
+            <div className="px-3 py-1.5 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-xs font-mono text-[#525252]">
+              <span>Updated: {lastRefreshedAt}</span>
             </div>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => loadProgressData(true)}
-            disabled={isRefreshing}
-            className="h-11 border-[#E5E5E5] hover:border-[#111111] text-xs font-mono shrink-0"
-          >
-            <RefreshCw size={13} className={isRefreshing ? 'animate-spin mr-1.5' : 'mr-1.5'} />
-            <span>Sync</span>
-          </Button>
-        </div>
-      </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => loadProgressData(true)}
+              disabled={isRefreshing}
+              className="h-9 border-[#E5E5E5] hover:border-[#111111] text-xs font-mono shrink-0"
+              aria-label="Refresh progress metrics"
+              icon={<RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />}
+            >
+              Refresh
+            </Button>
+          </>
+        }
+      />
 
       {dbError && (
         <div className="p-3.5 bg-[#FFFFFF] border border-[#111111] rounded-[6px] text-xs text-[#111111]">
@@ -122,17 +103,12 @@ export const ProgressPage: React.FC = () => {
       )}
 
       {daysCompleted === 0 && (
-        <div className="p-4 bg-[#FAFAFA] border border-[#111111] rounded-[6px] flex items-center gap-3">
-          <BarChart3 size={18} className="text-[#111111] shrink-0" />
-          <div className="text-xs text-[#404040]">
-            <p className="font-semibold text-[#111111]">
-              Your progress will appear here as you learn.
-            </p>
-            <p className="text-[#737373]">
-              0 of 72 days completed (0%). Complete lessons on the Learning Path to generate syllabus velocity analytics and competency metrics.
-            </p>
-          </div>
-        </div>
+        <EmptyState
+          variant="highlight"
+          icon={<BarChart3 size={18} />}
+          title="Your progress will appear here as you learn."
+          description="0 of 72 days completed (0%). Complete lessons on the Learning Path to generate syllabus velocity analytics and competency metrics."
+        />
       )}
 
       {/* Primary 4 Metric Cards */}
@@ -153,24 +129,18 @@ export const ProgressPage: React.FC = () => {
         </Card>
 
         {/* Metric 2: Learning Streak */}
-        <Card>
-          <div className="flex items-center justify-between text-xs text-[#737373] mb-2 font-mono">
-            <span>Learning Streak</span>
-            <Flame size={14} className="text-[#111111]" />
-          </div>
-          <div className="text-3xl font-bold text-[#111111] font-mono mb-2">
-            {streak} <span className="text-sm font-normal text-[#737373]">Days Active</span>
-          </div>
-          <div className="h-2 bg-[#F5F5F5] rounded-full overflow-hidden flex gap-1">
-            {[...Array(9)].map((_, i) => (
-              <div
-                key={i}
-                className={`flex-1 rounded-full ${i < streak ? 'bg-[#111111]' : 'bg-[#E5E5E5]'}`}
-              />
-            ))}
+        <Card className="flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between text-xs text-[#737373] mb-2 font-mono">
+              <span>Learning Streak</span>
+              <Flame size={14} className="text-[#111111]" />
+            </div>
+            <div className="text-3xl font-bold text-[#111111] font-mono mb-2">
+              {streak} <span className="text-sm font-normal text-[#737373]">Days</span>
+            </div>
           </div>
           <span className="text-[11px] font-mono text-[#737373] mt-2 block">
-            Active daily engineering momentum
+            {streak > 0 ? 'Consecutive learning days' : 'Complete a day to start your streak'}
           </span>
         </Card>
 

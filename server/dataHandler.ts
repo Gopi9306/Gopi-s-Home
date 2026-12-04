@@ -302,6 +302,7 @@ export async function handleDataRequest(
       `).all() as any[];
       const reflections = db.prepare('SELECT * FROM reflections ORDER BY created_at DESC').all() as any[];
       const activities = db.prepare('SELECT * FROM activity_logs ORDER BY created_at DESC LIMIT 30').all() as any[];
+      const phaseProjects = db.prepare('SELECT * FROM phase_projects ORDER BY week_id ASC').all() as any[];
 
       // Enriched weeks with completion
       const weeks = rawWeeks.map((w) => {
@@ -385,12 +386,22 @@ export async function handleDataRequest(
       const timestamps = [
         ...days.map((d) => d.updated_at),
         ...projects.map((p) => p.updated_at),
+        ...phaseProjects.map((pp) => pp.updated_at),
         ...skills.map((s) => s.updated_at),
         ...submissions.map((s) => s.submitted_at),
         ...reflections.map((r) => r.created_at),
       ].filter(Boolean).map((t) => new Date(t).getTime());
 
       const lastUpdated = timestamps.length > 0 ? new Date(Math.max(...timestamps)).toISOString() : new Date().toISOString();
+
+      // Separated progress metrics (daily exercises are never counted as GitHub submissions)
+      const phasesCompletedCount = weeks.filter((w) => w.daysCompleted === 6).length;
+      const finalProjectsCompletedCount = phaseProjects.filter(
+        (pp) => pp.status === 'Completed' || pp.status === 'Submitted to GitHub'
+      ).length;
+      const githubSubmissionsCount =
+        phaseProjects.filter((pp) => pp.status === 'Submitted to GitHub' && Boolean(pp.github_url)).length +
+        projects.filter((p) => Boolean(p.github_url)).length;
 
       res.statusCode = 200;
       res.end(JSON.stringify({
@@ -404,6 +415,14 @@ export async function handleDataRequest(
         inProgressLessons,
         pendingLessons,
         projects,
+        phaseProjects,
+        separatedMetrics: {
+          dailyLessonsCompleted: completedLessons.length,
+          dailyExercisesLogged: submissions.length,
+          phasesCompleted: phasesCompletedCount,
+          finalProjectsCompleted: finalProjectsCompletedCount,
+          githubSubmissions: githubSubmissionsCount,
+        },
         projectStats: { total: projects.length, completed: completedProjects, inProgress: inProgressProjects, planned: plannedProjects },
         skills,
         skillStats: { total: skills.length, avgProficiency, levels: skillsByLevel },
@@ -415,6 +434,131 @@ export async function handleDataRequest(
         lastUpdated,
       }));
       return true;
+    }
+
+    // --------------------------------------------------------------------------
+    // PHASE FINAL PROJECTS: GET /api/db/phase-projects & PUT /api/db/phase-projects/:weekId
+    // --------------------------------------------------------------------------
+    if (url.startsWith('/api/db/phase-projects')) {
+      if (req.method === 'GET') {
+        const rows = db.prepare('SELECT * FROM phase_projects ORDER BY week_id ASC').all();
+        res.statusCode = 200;
+        res.end(JSON.stringify(rows));
+        return true;
+      }
+
+      if (role !== 'owner') {
+        res.statusCode = 403;
+        res.end(JSON.stringify({ error: 'Forbidden: Professor has read-only access to phase projects.' }));
+        return true;
+      }
+
+      if (req.method === 'PUT') {
+        const weekId = path.basename(url.split('?')[0]);
+        const body = await parseJsonBody(req);
+        const validStatuses = ['Not Started', 'In Progress', 'Completed', 'Submitted to GitHub'];
+        const status = body.status || 'Not Started';
+
+        if (!validStatuses.includes(status)) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: 'Invalid project status.' }));
+          return true;
+        }
+
+        const githubUrl = typeof body.github_url === 'string' ? body.github_url.trim() : '';
+        const GITHUB_REPO_REGEX = /^https:\/\/(www\.)?github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/?$/i;
+
+        if (githubUrl && !GITHUB_REPO_REGEX.test(githubUrl)) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: 'Please enter a valid GitHub repository URL (e.g. https://github.com/username/repository).' }));
+          return true;
+        }
+
+        if (status === 'Submitted to GitHub' && !githubUrl) {
+          res.statusCode = 400;
+          res.end(JSON.stringify({ error: 'A valid GitHub repository URL is required when submitting to GitHub.' }));
+          return true;
+        }
+
+        const weekRow = db.prepare('SELECT id, weekly_project_title FROM learning_weeks WHERE id = ?').get(weekId) as any;
+        if (!weekRow) {
+          res.statusCode = 404;
+          res.end(JSON.stringify({ error: 'Phase not found.' }));
+          return true;
+        }
+
+        const existing = db.prepare('SELECT * FROM phase_projects WHERE week_id = ?').get(weekId) as any;
+        const projId = existing?.id || `fproj_${weekId}`;
+        const checklistJson = Array.isArray(body.checklist_json)
+          ? JSON.stringify(body.checklist_json)
+          : typeof body.checklist_json === 'string'
+          ? body.checklist_json
+          : existing?.checklist_json || '[]';
+        const submittedAt =
+          status === 'Submitted to GitHub'
+            ? existing?.submitted_at || new Date().toISOString()
+            : existing?.submitted_at || null;
+
+        if (existing) {
+          db.prepare(`
+            UPDATE phase_projects SET
+              title = COALESCE(?, title),
+              status = ?,
+              github_url = ?,
+              checklist_json = ?,
+              notes = COALESCE(?, notes),
+              submitted_at = ?,
+              updated_at = CURRENT_TIMESTAMP
+            WHERE week_id = ?
+          `).run(
+            body.title ?? null,
+            status,
+            githubUrl || null,
+            checklistJson,
+            body.notes ?? null,
+            submittedAt,
+            weekId
+          );
+        } else {
+          db.prepare(`
+            INSERT INTO phase_projects (
+              id, week_id, user_id, title, status, github_url, checklist_json, notes, submitted_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `).run(
+            projId,
+            weekId,
+            userId,
+            body.title || weekRow.weekly_project_title || `Phase ${weekId} Final Project`,
+            status,
+            githubUrl || null,
+            checklistJson,
+            body.notes || '',
+            submittedAt
+          );
+        }
+
+        if (status === 'Submitted to GitHub') {
+          const actId = 'act_' + crypto.randomBytes(6).toString('hex');
+          try {
+            db.prepare(`
+              INSERT INTO activity_logs (id, user_id, activity_type, title, description, metadata)
+              VALUES (?, ?, 'phase_project_submitted', ?, ?, ?)
+            `).run(
+              actId,
+              userId,
+              `Submitted Final Project: ${body.title || weekRow.weekly_project_title}`,
+              `GitHub Repository: ${githubUrl}`,
+              JSON.stringify({ week_id: weekId, project_id: projId, github_url: githubUrl })
+            );
+          } catch (e) {}
+        }
+
+        const updated = db.prepare('SELECT * FROM phase_projects WHERE week_id = ?').get(weekId);
+        res.statusCode = 200;
+        res.end(JSON.stringify({ success: true, phaseProject: updated }));
+        return true;
+      }
     }
 
     // --------------------------------------------------------------------------

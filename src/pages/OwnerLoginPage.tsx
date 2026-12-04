@@ -70,9 +70,9 @@ export const OwnerLoginPage: React.FC = () => {
           title="Return to Main Portal"
           className="font-semibold tracking-tight cursor-pointer hover:opacity-80 transition-opacity select-none"
         >
-          System Partition
+          Gopi&apos;s Home
         </span>
-        <span className="text-[#8E8E8E]">Personal Access</span>
+        <span className="text-[#A3A3A3]">Personal Access</span>
       </div>
 
       <div className="flex-1 flex items-center justify-center p-6">
@@ -92,8 +92,8 @@ export const OwnerLoginPage: React.FC = () => {
                     RESTRICTED
                   </Badge>
                 </div>
-                <p className="text-xs font-mono text-[#737373]">
-                  Endpoint: /owner
+                <p className="text-xs text-[#737373]">
+                  Personal Learning Workspace
                 </p>
               </div>
             </div>
@@ -134,12 +134,12 @@ export const OwnerLoginPage: React.FC = () => {
                 icon={<ArrowRight size={15} />}
                 disabled={isSubmitting}
               >
-                {isSubmitting ? 'Verifying Key...' : 'Unlock Console'}
+                {isSubmitting ? 'Signing In...' : 'Sign In'}
               </Button>
             </form>
 
             <div className="mt-6 pt-4 border-t border-[#E5E5E5] flex items-center justify-between text-[11px] font-mono text-[#737373]">
-              <span>Identity: Root Administrator</span>
+              <span>Role: Owner</span>
               <span>Encrypted Session</span>
             </div>
           </Card>
@@ -147,7 +147,7 @@ export const OwnerLoginPage: React.FC = () => {
       </div>
 
       <footer className="py-4 text-center text-xs text-[#737373] border-t border-[#E5E5E5] font-mono">
-        STRICTLY CONFIDENTIAL • OWNER ACCESS AUDITED
+        Gopi&apos;s Home — Personal Cloud Engineering Workspace
       </footer>
     </div>
   );

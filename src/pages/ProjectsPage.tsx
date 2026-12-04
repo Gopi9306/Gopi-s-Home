@@ -22,6 +22,9 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { Input } from '../components/ui/Input';
+import { PageHeader } from '../components/ui/PageHeader';
+import { EmptyState } from '../components/ui/EmptyState';
+import { LoadingState } from '../components/ui/LoadingState';
 import { api, ProjectItem } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -234,46 +237,24 @@ export const ProjectsPage: React.FC = () => {
   const plannedCount = projects.filter((p) => p.status === 'Planned').length;
 
   return (
-    <div className="space-y-8">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E5E5E5]">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <FolderGit2 size={16} className="text-[#111111]" />
-            <span className="text-xs font-mono uppercase tracking-wider text-[#737373]">
-              Portfolio Engineering
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111]">
-            Cloud & DevOps Architecture Projects
-          </h1>
-          <p className="text-sm text-[#737373] mt-1 max-w-2xl">
-            Production-grade systems demonstrating infrastructure as code, containerization, CI/CD automation, and high-availability cloud architecture.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-right shrink-0">
-            <div className="text-[11px] font-mono uppercase text-[#737373]">Portfolio Status</div>
-            <div className="text-lg font-bold text-[#111111] font-mono">
-              {projects.length} Projects{' '}
-              <span className="text-xs font-normal text-[#737373]">
-                ({completedCount} Done, {inProgressCount} Active)
-              </span>
-            </div>
-          </div>
-
-          {isOwner && (
+    <div className="space-y-6">
+      <PageHeader
+        title="Projects"
+        description="Documented cloud and DevOps architecture projects."
+        actions={
+          isOwner ? (
             <Button
+              variant="primary"
+              size="sm"
               onClick={openCreateModal}
-              className="bg-[#111111] text-[#FFFFFF] hover:bg-[#222222] flex items-center gap-2 text-xs font-medium shrink-0 h-11"
+              icon={<Plus size={14} />}
+              className="h-9"
             >
-              <Plus size={15} />
-              <span>New Project</span>
+              New Project
             </Button>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
       {/* Notifications */}
       {successMsg && (
@@ -290,41 +271,38 @@ export const ProjectsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Filter Bar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-        {(['All', 'Completed', 'In Progress', 'Planned'] as const).map((filt) => (
-          <button
-            key={filt}
-            onClick={() => setActiveFilter(filt)}
-            className={`px-3 py-1.5 rounded-[6px] text-xs font-medium whitespace-nowrap transition-colors border ${
-              activeFilter === filt
-                ? 'bg-[#111111] text-[#FFFFFF] border-[#111111]'
-                : 'bg-[#FFFFFF] text-[#737373] border-[#E5E5E5] hover:text-[#111111] hover:border-[#111111]'
-            }`}
-          >
-            {filt} {filt === 'All' ? `(${projects.length})` : filt === 'Completed' ? `(${completedCount})` : filt === 'In Progress' ? `(${inProgressCount})` : `(${plannedCount})`}
-          </button>
-        ))}
-      </div>
+      {/* Filter Bar (shown only when projects exist) */}
+      {projects.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          {(['All', 'Completed', 'In Progress', 'Planned'] as const).map((filt) => (
+            <button
+              key={filt}
+              onClick={() => setActiveFilter(filt)}
+              className={`px-3 py-1.5 rounded-[6px] text-xs font-medium whitespace-nowrap transition-colors border ${
+                activeFilter === filt
+                  ? 'bg-[#111111] text-[#FFFFFF] border-[#111111]'
+                  : 'bg-[#FFFFFF] text-[#737373] border-[#E5E5E5] hover:text-[#111111] hover:border-[#111111]'
+              }`}
+            >
+              {filt} {filt === 'All' ? `(${projects.length})` : filt === 'Completed' ? `(${completedCount})` : filt === 'In Progress' ? `(${inProgressCount})` : `(${plannedCount})`}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Projects List */}
       {isLoading ? (
-        <div className="p-12 text-center border border-[#E5E5E5] rounded-[6px] bg-[#F5F5F5]">
-          <div className="w-5 h-5 border-2 border-[#111111] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-          <p className="text-xs font-mono uppercase text-[#737373]">Loading portfolio architecture projects...</p>
-        </div>
+        <LoadingState message="Loading portfolio projects..." />
       ) : filteredProjects.length === 0 ? (
-        <div className="p-12 text-center border border-[#E5E5E5] rounded-[6px] bg-[#FFFFFF]">
-          <FolderGit2 size={28} className="mx-auto text-[#737373] mb-3" />
-          <p className="text-sm font-medium text-[#111111]">
-            {projects.length === 0 ? 'No projects added yet.' : 'No projects found in this category.'}
-          </p>
-          {projects.length === 0 && isOwner && (
-            <p className="text-xs text-[#737373] mt-1">
-              Click &quot;New Project&quot; above to create and document your first cloud architecture deliverable.
-            </p>
-          )}
-        </div>
+        <EmptyState
+          icon={<FolderGit2 size={26} />}
+          title={projects.length === 0 ? 'No projects added yet.' : 'No projects found in this category.'}
+          description={
+            projects.length === 0 && isOwner
+              ? 'Click "New Project" above to create and document your first cloud architecture deliverable.'
+              : undefined
+          }
+        />
       ) : (
         <div className="space-y-6">
           {filteredProjects.map((project, idx) => {

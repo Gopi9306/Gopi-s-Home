@@ -1,25 +1,37 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
-  Menu,
   X,
   Cloud,
   LogOut,
-  Shield,
-  GraduationCap
+  MoreHorizontal
 } from 'lucide-react';
-import { MAIN_NAV_ITEMS } from './Sidebar';
+import { OWNER_NAV_SECTIONS, PROFESSOR_NAV_SECTIONS, NavItem } from './Sidebar';
 import { useAuth } from '../../context/AuthContext';
 
-export const MobileNav: React.FC = () => {
-  const [isOpen, setIsOpen] = useState(false);
-  const { user, logout } = useAuth();
+const OWNER_PRIMARY_PATHS = ['/home', '/learning-path', '/my-skills', '/progress'];
+const PROFESSOR_PRIMARY_PATHS = ['/professor/dashboard', '/learning-path', '/projects', '/progress'];
 
-  const toggle = () => setIsOpen((prev) => !prev);
-  const close = () => setIsOpen(false);
+export const MobileNav: React.FC = () => {
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const isOwner = user?.role === 'owner';
+
+  const allItems: NavItem[] = (isOwner ? OWNER_NAV_SECTIONS : PROFESSOR_NAV_SECTIONS).flatMap(
+    (section) => section.items
+  );
+  const primaryPaths = isOwner ? OWNER_PRIMARY_PATHS : PROFESSOR_PRIMARY_PATHS;
+
+  const primaryItems = primaryPaths
+    .map((p) => allItems.find((item) => item.path === p))
+    .filter((item): item is NavItem => Boolean(item));
+
+  const secondaryItems = allItems.filter((item) => !primaryPaths.includes(item.path));
+
+  const closeMore = () => setIsMoreOpen(false);
 
   const handleLogout = async () => {
-    close();
+    closeMore();
     const role = user?.role;
     await logout();
     window.location.href = role === 'owner' ? '/owner' : '/';
@@ -27,147 +39,129 @@ export const MobileNav: React.FC = () => {
 
   return (
     <>
-      {/* Mobile Top Header */}
-      <header className="lg:hidden bg-[#111111] text-[#FFFFFF] border-b border-[#222222] px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+      {/* Slim Mobile Top Header */}
+      <header className="lg:hidden bg-[#111111] text-[#FFFFFF] border-b border-[#222222] px-4 py-2.5 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-[4px] bg-[#FFFFFF] text-[#111111] flex items-center justify-center font-bold">
-            <Cloud size={16} className="stroke-[2.5]" />
+            <Cloud size={15} className="stroke-[2.5]" />
           </div>
-          <div>
-            <span className="font-semibold text-sm tracking-tight text-[#FFFFFF]">Gopi's Home</span>
-            <span className="text-[10px] font-mono text-[#8E8E8E] block leading-none">
-              {user?.role === 'owner' ? 'Owner Session' : 'Professor Session'}
-            </span>
-          </div>
+          <span className="font-semibold text-sm tracking-tight text-[#FFFFFF]">Gopi&apos;s Home</span>
         </div>
-
-        <button
-          onClick={toggle}
-          aria-label={isOpen ? 'Close menu' : 'Open menu'}
-          className="p-1.5 rounded-[4px] text-[#A3A3A3] hover:text-[#FFFFFF] hover:bg-[#222222] transition-colors"
-        >
-          {isOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
+        <span className="text-[10px] font-mono text-[#A3A3A3] uppercase">
+          {isOwner ? 'Owner' : 'Read-Only'}
+        </span>
       </header>
 
-      {/* Slide-over Drawer Backdrop */}
-      {isOpen && (
+      {/* Fixed Bottom Navigation (Max 5 Destinations: 4 Primary + More) */}
+      <nav
+        aria-label="Mobile bottom navigation"
+        className="fixed bottom-0 left-0 right-0 z-40 lg:hidden bg-[#111111] text-[#FFFFFF] border-t border-[#222222] pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-5 h-16">
+          {primaryItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                onClick={closeMore}
+                className={({ isActive }) =>
+                  `flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors border-t-2 ${
+                    isActive
+                      ? 'text-[#FFFFFF] border-[#FFFFFF] bg-[#1A1A1A]'
+                      : 'text-[#A3A3A3] border-transparent hover:text-[#FFFFFF]'
+                  }`
+                }
+              >
+                <Icon size={18} />
+                <span className="leading-none truncate max-w-full px-1">
+                  {item.shortName || item.name}
+                </span>
+              </NavLink>
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={() => setIsMoreOpen((prev) => !prev)}
+            aria-expanded={isMoreOpen}
+            aria-label="More destinations"
+            className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors border-t-2 ${
+              isMoreOpen
+                ? 'text-[#FFFFFF] border-[#FFFFFF] bg-[#1A1A1A]'
+                : 'text-[#A3A3A3] border-transparent hover:text-[#FFFFFF]'
+            }`}
+          >
+            <MoreHorizontal size={18} />
+            <span className="leading-none">More</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* More Drawer Backdrop */}
+      {isMoreOpen && (
         <div
-          onClick={close}
+          onClick={closeMore}
           className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 lg:hidden"
         />
       )}
 
-      {/* Slide-over Drawer Panel */}
+      {/* More Bottom Sheet */}
       <div
-        className={`fixed top-0 bottom-0 left-0 w-72 bg-[#111111] text-[#FFFFFF] z-50 p-5 flex flex-col justify-between transform transition-transform duration-200 ease-in-out lg:hidden border-r border-[#222222] ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
+        className={`fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 max-h-[75vh] overflow-y-auto bg-[#111111] text-[#FFFFFF] z-50 p-5 border-t border-[#222222] rounded-t-[12px] transform transition-transform duration-200 ease-in-out lg:hidden ${
+          isMoreOpen ? 'translate-y-0' : 'translate-y-[120%] pointer-events-none'
         }`}
       >
-        <div>
-          {/* Top header in drawer */}
-          <div className="flex items-center justify-between pb-4 border-b border-[#222222] mb-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-[4px] bg-[#FFFFFF] text-[#111111] flex items-center justify-center font-bold">
-                <Cloud size={18} />
-              </div>
-              <div>
-                <h2 className="font-semibold text-sm text-[#FFFFFF]">Gopi's Home</h2>
-                <p className="text-[10px] font-mono uppercase text-[#A3A3A3]">
-                  {user?.role === 'owner' ? 'Owner Console' : 'Professor Portal'}
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={close}
-              className="p-1 rounded text-[#A3A3A3] hover:text-[#FFFFFF] hover:bg-[#222222]"
-            >
-              <X size={18} />
-            </button>
+        <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#222222]">
+          <div>
+            <p className="text-xs font-mono uppercase tracking-wider text-[#A3A3A3]">
+              More Destinations
+            </p>
+            <p className="text-[11px] text-[#737373]">
+              {isOwner ? 'Gopinath (Owner · Full Access)' : 'Professor Reviewer (Read-Only)'}
+            </p>
           </div>
-
-          {/* Primary Dashboard Link based on role */}
-          <div className="mb-4">
-            {user?.role === 'owner' ? (
-              <NavLink
-                to="/owner/dashboard"
-                onClick={close}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-[6px] text-xs font-semibold bg-[#262626] text-[#FFFFFF]"
-              >
-                <Shield size={16} />
-                <span>Owner Dashboard</span>
-              </NavLink>
-            ) : (
-              <NavLink
-                to="/professor/dashboard"
-                onClick={close}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-[6px] text-xs font-semibold bg-[#262626] text-[#FFFFFF]"
-              >
-                <GraduationCap size={16} />
-                <span>Professor Dashboard</span>
-              </NavLink>
-            )}
-          </div>
-
-          {/* Nav items */}
-          <div className="text-[10px] font-mono uppercase text-[#737373] px-3 mb-1">
-            Learning Records
-          </div>
-          <nav className="space-y-1">
-            {MAIN_NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.path}
-                  to={item.path}
-                  onClick={close}
-                  className={({ isActive }) =>
-                    `flex items-center justify-between px-3 py-2 rounded-[6px] text-xs font-medium transition-all ${
-                      isActive
-                        ? 'bg-[#262626] text-[#FFFFFF]'
-                        : 'text-[#A3A3A3] hover:text-[#FFFFFF] hover:bg-[#1A1A1A]'
-                    }`
-                  }
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Icon size={15} />
-                    <span>{item.name}</span>
-                  </div>
-                  {item.badge && (
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#1F1F1F] text-[#8E8E8E] border border-[#2B2B2B]">
-                      {item.badge}
-                    </span>
-                  )}
-                </NavLink>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* User profile footer & Logout */}
-        <div className="pt-4 border-t border-[#222222] space-y-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-[#262626] border border-[#3A3A3A] flex items-center justify-center text-xs font-mono font-medium text-[#FFFFFF]">
-              {user?.role === 'owner' ? 'O' : 'P'}
-            </div>
-            <div>
-              <p className="text-xs font-medium text-[#FFFFFF]">
-                {user?.role === 'owner' ? 'Root Owner' : 'Academic Professor'}
-              </p>
-              <p className="text-[11px] font-mono text-[#737373]">
-                {user?.role === 'owner' ? 'Full Authority' : 'Read-Only Records'}
-              </p>
-            </div>
-          </div>
-
           <button
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-[4px] bg-[#1A1A1A] hover:bg-[#262626] text-xs font-medium text-[#A3A3A3] hover:text-[#FFFFFF] border border-[#2B2B2B] transition-colors"
+            type="button"
+            onClick={closeMore}
+            aria-label="Close more menu"
+            className="p-1.5 rounded text-[#A3A3A3] hover:text-[#FFFFFF] hover:bg-[#222222]"
           >
-            <LogOut size={13} />
-            <span>Sign Out</span>
+            <X size={18} />
           </button>
         </div>
+
+        <div className="space-y-1.5 mb-4">
+          {secondaryItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                onClick={closeMore}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 px-3 py-2.5 rounded-[6px] text-sm font-medium transition-all ${
+                    isActive
+                      ? 'bg-[#262626] text-[#FFFFFF]'
+                      : 'text-[#D4D4D4] hover:text-[#FFFFFF] hover:bg-[#1A1A1A]'
+                  }`
+                }
+              >
+                <Icon size={16} />
+                <span>{item.name}</span>
+              </NavLink>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-[6px] bg-[#1A1A1A] hover:bg-[#262626] text-xs font-medium text-[#FFFFFF] border border-[#2B2B2B] transition-colors"
+        >
+          <LogOut size={14} />
+          <span>Sign Out</span>
+        </button>
       </div>
     </>
   );
