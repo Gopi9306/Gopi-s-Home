@@ -9,7 +9,7 @@ import {
   Award,
   FileText,
   Cloud,
-  Shield,
+  Settings,
   GraduationCap
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -49,9 +49,9 @@ export const OWNER_NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: 'Workspace',
+    title: 'Settings',
     items: [
-      { name: 'Overview & Settings', shortName: 'Workspace', path: '/owner/dashboard', icon: Shield },
+      { name: 'Settings', shortName: 'Settings', path: '/owner/dashboard', icon: Settings },
     ],
   },
 ];

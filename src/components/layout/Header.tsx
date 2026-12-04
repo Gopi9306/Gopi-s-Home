@@ -29,7 +29,7 @@ export const Header: React.FC<HeaderProps> = ({ title }) => {
       case '/professor/dashboard':
         return 'Overview';
       case '/owner/dashboard':
-        return 'Overview & Settings';
+        return 'Settings';
       default:
         return 'Workspace';
     }
