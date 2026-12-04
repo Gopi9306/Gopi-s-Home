@@ -9,8 +9,8 @@ import {
 import { OWNER_NAV_SECTIONS, PROFESSOR_NAV_SECTIONS, NavItem } from './Sidebar';
 import { useAuth } from '../../context/AuthContext';
 
-const OWNER_PRIMARY_PATHS = ['/home', '/learning-path', '/my-skills', '/progress'];
-const PROFESSOR_PRIMARY_PATHS = ['/professor/dashboard', '/learning-path', '/projects', '/progress'];
+const OWNER_PRIMARY_PATHS = ['/home', '/learning-path', '/my-skills', '/projects'];
+const PROFESSOR_PRIMARY_PATHS = ['/professor/dashboard', '/learning-path', '/projects', '/my-skills'];
 
 export const MobileNav: React.FC = () => {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
@@ -48,7 +48,7 @@ export const MobileNav: React.FC = () => {
           <span className="font-semibold text-sm tracking-tight text-[#FFFFFF]">Gopi&apos;s Home</span>
         </div>
         <span className="text-[10px] font-mono text-[#A3A3A3] uppercase">
-          {isOwner ? 'Owner' : 'Read-Only'}
+          {isOwner ? 'Owner' : 'G2R2 · Read-Only'}
         </span>
       </header>
 
@@ -118,7 +118,7 @@ export const MobileNav: React.FC = () => {
               More Destinations
             </p>
             <p className="text-[11px] text-[#737373]">
-              {isOwner ? 'Gopinath (Owner · Full Access)' : 'Professor Reviewer (Read-Only)'}
+              {isOwner ? 'Gopinath (Owner · Full Access)' : 'G2R2 (Read-Only)'}
             </p>
           </div>
           <button

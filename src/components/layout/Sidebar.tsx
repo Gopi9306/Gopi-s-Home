@@ -8,7 +8,6 @@ import {
   FolderGit2,
   Award,
   FileText,
-  BarChart3,
   Cloud,
   LogOut,
   Shield,
@@ -43,11 +42,10 @@ export const OWNER_NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: 'Portfolio & Progress',
+    title: 'Portfolio',
     items: [
       { name: 'Skills', shortName: 'Skills', path: '/my-skills', icon: Award },
       { name: 'Projects', shortName: 'Projects', path: '/projects', icon: FolderGit2 },
-      { name: 'Progress', shortName: 'Progress', path: '/progress', icon: BarChart3 },
     ],
   },
   {
@@ -72,7 +70,6 @@ export const PROFESSOR_NAV_SECTIONS: NavSection[] = [
       { name: 'Practical Labs', shortName: 'Labs', path: '/practical-labs', icon: Terminal },
       { name: 'Projects', shortName: 'Projects', path: '/projects', icon: FolderGit2 },
       { name: 'Skills', shortName: 'Skills', path: '/my-skills', icon: Award },
-      { name: 'Progress', shortName: 'Progress', path: '/progress', icon: BarChart3 },
       { name: 'Notes', shortName: 'Notes', path: '/my-notes', icon: FileText },
     ],
   },
@@ -153,11 +150,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ className = '' }) => {
       <div className="p-4 border-t border-[#222222] bg-[#0D0D0D]">
         <div className="flex items-center gap-2.5 mb-3 min-w-0">
           <div className="w-8 h-8 rounded-full bg-[#262626] border border-[#3A3A3A] flex items-center justify-center text-xs font-mono font-medium text-[#FFFFFF] shrink-0">
-            {isOwner ? 'G' : 'P'}
+            {isOwner ? 'G' : 'G2'}
           </div>
           <div className="min-w-0">
             <p className="text-xs font-medium text-[#FFFFFF] truncate">
-              {isOwner ? 'Gopinath (Owner)' : 'Professor Reviewer'}
+              {isOwner ? 'Gopinath (Owner)' : 'G2R2'}
             </p>
             <p className="text-[11px] font-mono text-[#A3A3A3] truncate">
               {isOwner ? 'Full Access' : 'Read-Only Access'}

@@ -152,11 +152,19 @@ export const ProfessorDashboard: React.FC = () => {
       })),
   ];
 
+  const streak = progress?.currentStreak || 0;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Inline Streak Indicator */}
+      <div className="text-xs font-mono text-[#525252] flex items-center gap-1.5">
+        <span aria-hidden="true">🔥</span>
+        <span className="font-semibold text-[#111111]">{streak}-Day Streak</span>
+      </div>
+
       <PageHeader
         title="Student Progress & Review"
-        description="Read-only academic overview of Gopinath's Cloud & DevOps track (Mentor: Dr. K. Ramanathan)."
+        description="Read-only academic overview of Gopinath's Cloud & DevOps track (G2R2)."
         actions={
           <>
             <div className="px-3 py-1.5 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-xs font-mono text-[#525252]">

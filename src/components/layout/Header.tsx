@@ -26,8 +26,6 @@ export const Header: React.FC<HeaderProps> = ({ title }) => {
         return 'Skills';
       case '/my-notes':
         return 'Notes';
-      case '/progress':
-        return 'Progress';
       case '/professor/dashboard':
         return 'Overview';
       case '/owner/dashboard':
@@ -56,7 +54,7 @@ export const Header: React.FC<HeaderProps> = ({ title }) => {
         ) : (
           <span className="flex items-center gap-1.5">
             <GraduationCap size={11} />
-            <span>PROFESSOR · READ-ONLY</span>
+            <span>G2R2 · READ-ONLY</span>
           </span>
         )}
       </Badge>

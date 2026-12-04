@@ -245,14 +245,11 @@ export const OwnerDashboard: React.FC = () => {
         </Link>
       </div>
 
-      {/* Direct link to Progress & Notes */}
+      {/* Direct link to Notes */}
       <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-[#737373]">
         <Link to="/my-notes" className="inline-flex items-center gap-1.5 hover:text-[#111111] underline">
           <FileText size={13} />
           <span>Open Notes, Doubts &amp; Reflections</span>
-        </Link>
-        <Link to="/progress" className="inline-flex items-center gap-1.5 hover:text-[#111111] underline">
-          <span>View Detailed Progress Analytics</span>
         </Link>
       </div>
 

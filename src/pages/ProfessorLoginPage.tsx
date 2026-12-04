@@ -80,7 +80,7 @@ export const ProfessorLoginPage: React.FC = () => {
               </div>
               <div>
                 <h1 className="text-xl font-bold tracking-tight text-[#111111]">
-                  Professor Sign In
+                  G2R2 Sign In
                 </h1>
                 <p className="text-xs text-[#737373]">
                   Academic Evaluation Gateway

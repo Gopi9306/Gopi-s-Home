@@ -191,8 +191,16 @@ export const HomeDashboard: React.FC = () => {
     ? `${completedProjects} of ${projects.length} completed`
     : `${projects.length} in progress`;
 
+  const streak = progress?.currentStreak || 0;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Inline Streak Indicator */}
+      <div className="text-xs font-mono text-[#525252] flex items-center gap-1.5">
+        <span aria-hidden="true">🔥</span>
+        <span className="font-semibold text-[#111111]">{streak}-Day Streak</span>
+      </div>
+
       {/* 1. Welcome Section */}
       <PageHeader
         title={isOwner ? 'Welcome back, Gopi.' : 'Student Learning Overview'}
@@ -374,62 +382,39 @@ export const HomeDashboard: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. Progress Breakdown (Real Database Metrics, Zero Duplication) */}
-      <section className="space-y-3">
-        <h2 className="text-xs font-mono uppercase tracking-wider font-semibold text-[#111111]">
-          Progress Summary
-        </h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-          <Card padding="sm">
-            <div className="text-[11px] font-mono text-[#525252]">Lessons</div>
-            <div className="text-lg font-bold font-mono text-[#111111] mt-1">
-              {daysCompleted} / {daysTotal}
-            </div>
-            <div className="text-[11px] text-[#737373]">Completed</div>
-          </Card>
-
-          <Card padding="sm">
+      {/* 4. Compact Non-Duplicated Progress Metrics */}
+      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Card padding="sm" className="flex items-center justify-between">
+          <div>
             <div className="text-[11px] font-mono text-[#525252]">Exercises</div>
-            <div className="text-lg font-bold font-mono text-[#111111] mt-1">
+            <div className="text-base font-bold font-mono text-[#111111] mt-0.5">
               {approvedExercises} / {submissions.length}
             </div>
-            <div className="text-[11px] text-[#737373]">Approved / Submitted</div>
-          </Card>
+          </div>
+          <span className="text-[11px] text-[#737373]">Approved / Submitted</span>
+        </Card>
 
-          <Card padding="sm">
+        <Card padding="sm" className="flex items-center justify-between">
+          <div>
             <div className="text-[11px] font-mono text-[#525252]">Skills</div>
-            <div className="text-lg font-bold font-mono text-[#111111] mt-1">
+            <div className="text-base font-bold font-mono text-[#111111] mt-0.5">
               {completedSkillsCount} / {skills.length}
             </div>
-            <div className="text-[11px] text-[#737373]">
-              {assessedSkillsCount === 0 ? 'Not started' : `${assessedSkillsCount} assessed`}
-            </div>
-          </Card>
+          </div>
+          <span className="text-[11px] text-[#737373]">
+            {assessedSkillsCount === 0 ? 'Not started' : `${assessedSkillsCount} assessed`}
+          </span>
+        </Card>
 
-          <Card padding="sm">
-            <div className="text-[11px] font-mono text-[#525252]">Phase Progress</div>
-            <div className="text-lg font-bold font-mono text-[#111111] mt-1">
-              {currentWeek?.completionPercent || 0}%
-            </div>
-            <div className="text-[11px] text-[#737373]">Week {currentWeekNumber}</div>
-          </Card>
-
-          <Card padding="sm">
-            <div className="text-[11px] font-mono text-[#525252]">Final Project</div>
-            <div className="text-sm font-bold font-mono text-[#111111] mt-1.5 truncate">
-              {phaseProjectStatus}
-            </div>
-            <div className="text-[11px] text-[#737373]">Current phase</div>
-          </Card>
-
-          <Card padding="sm">
+        <Card padding="sm" className="flex items-center justify-between">
+          <div>
             <div className="text-[11px] font-mono text-[#525252]">GitHub</div>
-            <div className="text-sm font-bold font-mono text-[#111111] mt-1.5">
-              {githubReposCount === 0 ? 'Not submitted' : `${githubReposCount} linked`}
+            <div className="text-base font-bold font-mono text-[#111111] mt-0.5">
+              {githubReposCount === 0 ? 'None' : `${githubReposCount} linked`}
             </div>
-            <div className="text-[11px] text-[#737373]">Submissions</div>
-          </Card>
-        </div>
+          </div>
+          <span className="text-[11px] text-[#737373]">Final projects</span>
+        </Card>
       </section>
 
       {/* 5. Recent Activity & Personal Checklist */}
