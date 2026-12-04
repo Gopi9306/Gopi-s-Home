@@ -16,6 +16,7 @@ import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { PageHeader } from '../components/ui/PageHeader';
+import { OwnerModeSettingsCard } from '../components/settings/OwnerModeSettingsCard';
 import { api, CurriculumProgressData } from '../services/api';
 
 export const OwnerDashboard: React.FC = () => {
@@ -254,6 +255,9 @@ export const OwnerDashboard: React.FC = () => {
           <span>View Detailed Progress Analytics</span>
         </Link>
       </div>
+
+      {/* Owner-Only Application Mode Settings */}
+      <OwnerModeSettingsCard />
     </div>
   );
 };

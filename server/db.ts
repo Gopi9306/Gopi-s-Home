@@ -391,6 +391,20 @@ export function initializeDatabase(): void {
     console.warn('[Database] Skills migration check:', err);
   }
 
+  // Phase 10: App mode settings fallback table
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS app_settings (
+      id TEXT PRIMARY KEY CHECK (id = 'global'),
+      development_mode INTEGER NOT NULL DEFAULT 0,
+      maintenance_mode INTEGER NOT NULL DEFAULT 0,
+      announcement_message TEXT NOT NULL DEFAULT '',
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_by TEXT
+    );
+    INSERT OR IGNORE INTO app_settings (id, development_mode, maintenance_mode, announcement_message, updated_by)
+    VALUES ('global', 0, 0, '', 'system');
+  `);
+
   // Seed default profiles if not already present
   const profileCount = db.prepare('SELECT count(*) as count FROM profiles').get() as { count: number };
   if (profileCount.count === 0) {
@@ -922,6 +936,143 @@ export function evaluateAssessment(params: {
   }
 
   return db.prepare('SELECT * FROM assessment_results WHERE assessment_id = ?').get(params.assessmentId);
+}
+
+export interface AppSettingsRecord {
+  development_mode: boolean;
+  maintenance_mode: boolean;
+  announcement_message: string;
+  updated_at: string;
+  updated_by?: string | null;
+}
+
+function readLocalAppSettings(): AppSettingsRecord {
+  const row = db
+    .prepare(
+      'SELECT development_mode, maintenance_mode, announcement_message, updated_at, updated_by FROM app_settings WHERE id = ?'
+    )
+    .get('global') as any;
+
+  if (!row) {
+    return {
+      development_mode: false,
+      maintenance_mode: false,
+      announcement_message: '',
+      updated_at: new Date().toISOString(),
+      updated_by: 'system',
+    };
+  }
+
+  return {
+    development_mode: Boolean(row.development_mode),
+    maintenance_mode: Boolean(row.maintenance_mode),
+    announcement_message: row.announcement_message || '',
+    updated_at: row.updated_at || new Date().toISOString(),
+    updated_by: row.updated_by || null,
+  };
+}
+
+function writeLocalAppSettings(settings: AppSettingsRecord): void {
+  db.prepare(`
+    INSERT INTO app_settings (id, development_mode, maintenance_mode, announcement_message, updated_at, updated_by)
+    VALUES ('global', ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      development_mode = excluded.development_mode,
+      maintenance_mode = excluded.maintenance_mode,
+      announcement_message = excluded.announcement_message,
+      updated_at = excluded.updated_at,
+      updated_by = excluded.updated_by
+  `).run(
+    settings.development_mode ? 1 : 0,
+    settings.maintenance_mode ? 1 : 0,
+    settings.announcement_message,
+    settings.updated_at,
+    settings.updated_by || null
+  );
+}
+
+export async function getAppSettings(): Promise<AppSettingsRecord> {
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('app_settings')
+        .select('development_mode, maintenance_mode, announcement_message, updated_at, updated_by')
+        .eq('id', 'global')
+        .maybeSingle();
+
+      if (!error && data) {
+        const normalized: AppSettingsRecord = {
+          development_mode: Boolean(data.development_mode),
+          maintenance_mode: Boolean(data.maintenance_mode),
+          announcement_message: data.announcement_message || '',
+          updated_at: data.updated_at || new Date().toISOString(),
+          updated_by: data.updated_by || null,
+        };
+        writeLocalAppSettings(normalized);
+        return normalized;
+      }
+    } catch (err) {
+      console.warn('[Database] Supabase app_settings read fallback to local store:', err);
+    }
+  }
+
+  return readLocalAppSettings();
+}
+
+export async function updateAppSettings(params: {
+  development_mode: boolean;
+  maintenance_mode: boolean;
+  announcement_message: string;
+  updated_by: string;
+}): Promise<AppSettingsRecord> {
+  const cleanMessage = String(params.announcement_message ?? '').trim().slice(0, 500);
+  const nowIso = new Date().toISOString();
+
+  const nextSettings: AppSettingsRecord = {
+    development_mode: Boolean(params.development_mode),
+    maintenance_mode: Boolean(params.maintenance_mode),
+    announcement_message: cleanMessage,
+    updated_at: nowIso,
+    updated_by: params.updated_by,
+  };
+
+  writeLocalAppSettings(nextSettings);
+
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('app_settings')
+        .upsert(
+          {
+            id: 'global',
+            development_mode: nextSettings.development_mode,
+            maintenance_mode: nextSettings.maintenance_mode,
+            announcement_message: nextSettings.announcement_message,
+            updated_at: nextSettings.updated_at,
+            updated_by: nextSettings.updated_by,
+          },
+          { onConflict: 'id' }
+        )
+        .select('development_mode, maintenance_mode, announcement_message, updated_at, updated_by')
+        .single();
+
+      if (!error && data) {
+        const synced: AppSettingsRecord = {
+          development_mode: Boolean(data.development_mode),
+          maintenance_mode: Boolean(data.maintenance_mode),
+          announcement_message: data.announcement_message || '',
+          updated_at: data.updated_at || nowIso,
+          updated_by: data.updated_by || params.updated_by,
+        };
+        writeLocalAppSettings(synced);
+        return synced;
+      }
+    } catch (err) {
+      console.warn('[Database] Supabase app_settings write fallback to local store:', err);
+    }
+  }
+
+  return nextSettings;
 }
 
 // Auto-initialize schema and seeds on load

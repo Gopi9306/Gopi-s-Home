@@ -10,6 +10,8 @@ import {
   saveReflection,
   getReflections,
   evaluateAssessment,
+  getAppSettings,
+  updateAppSettings,
 } from './db.js';
 import { validateSession } from './authService.js';
 
@@ -1226,6 +1228,68 @@ export async function handleDataRequest(
         const created = db.prepare('SELECT * FROM activity_logs WHERE id = ?').get(id);
         res.statusCode = 201;
         res.end(JSON.stringify({ success: true, activity: created }));
+        return true;
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 10. APP MODE SETTINGS (Development Mode & Maintenance Mode)
+    // --------------------------------------------------------------------------
+    if (url.startsWith('/api/db/app-settings')) {
+      if (req.method === 'GET') {
+        const settings = await getAppSettings();
+        res.statusCode = 200;
+        if (role === 'owner') {
+          res.end(JSON.stringify(settings));
+        } else {
+          // Professors only receive the public status fields needed to render banners/screens
+          res.end(
+            JSON.stringify({
+              development_mode: settings.development_mode,
+              maintenance_mode: settings.maintenance_mode,
+              announcement_message: settings.announcement_message,
+              updated_at: settings.updated_at,
+            })
+          );
+        }
+        return true;
+      }
+
+      if (req.method === 'PUT' || req.method === 'POST') {
+        if (role !== 'owner') {
+          res.statusCode = 403;
+          res.end(
+            JSON.stringify({
+              error: 'Forbidden: Only the owner can update application mode settings.',
+            })
+          );
+          return true;
+        }
+
+        const body = await parseJsonBody(req);
+        if (
+          typeof body.development_mode !== 'boolean' ||
+          typeof body.maintenance_mode !== 'boolean'
+        ) {
+          res.statusCode = 400;
+          res.end(
+            JSON.stringify({
+              error: 'Invalid payload: development_mode and maintenance_mode must be booleans.',
+            })
+          );
+          return true;
+        }
+
+        const updated = await updateAppSettings({
+          development_mode: body.development_mode,
+          maintenance_mode: body.maintenance_mode,
+          announcement_message:
+            typeof body.announcement_message === 'string' ? body.announcement_message : '',
+          updated_by: session.user.email || userId,
+        });
+
+        res.statusCode = 200;
+        res.end(JSON.stringify({ success: true, settings: updated }));
         return true;
       }
     }

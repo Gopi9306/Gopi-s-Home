@@ -1,7 +1,9 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { AppModeProvider } from './context/AppModeContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
+import { NetworkStatusBanner } from './components/ui/NetworkStatusBanner';
 import { MainLayout } from './components/layout/MainLayout';
 import { ProfessorLoginPage } from './pages/ProfessorLoginPage';
 import { OwnerLoginPage } from './pages/OwnerLoginPage';
@@ -18,7 +20,9 @@ import { ProgressPage } from './pages/ProgressPage';
 export const App: React.FC = () => {
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <AppModeProvider>
+        <NetworkStatusBanner />
+        <BrowserRouter>
         <Routes>
           {/* 1. Professor Login (Root Route /) */}
           <Route path="/" element={<ProfessorLoginPage />} />
@@ -114,7 +118,8 @@ export const App: React.FC = () => {
           {/* Catch-all redirect to root */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </BrowserRouter>
+        </BrowserRouter>
+      </AppModeProvider>
     </AuthProvider>
   );
 };

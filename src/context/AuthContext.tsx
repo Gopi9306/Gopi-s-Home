@@ -155,6 +155,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     localStorage.removeItem(TOKEN_KEY);
+    try {
+      sessionStorage.clear();
+    } catch {
+      // Ignore storage errors
+    }
+
+    // Clear any non-static cached entries in the Service Worker on logout
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_USER_CACHES' });
+    }
+
     setUser(null);
     setToken(null);
   };

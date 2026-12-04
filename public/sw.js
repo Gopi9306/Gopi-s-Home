@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'gopis-home-v1';
+const CACHE_VERSION = 'gopis-home-v2';
 const APP_SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -8,6 +8,17 @@ const APP_SHELL_ASSETS = [
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',
 ];
+
+function isPublicSafePath(pathname) {
+  return (
+    pathname === '/' ||
+    pathname === '/index.html' ||
+    pathname === '/offline.html' ||
+    pathname === '/manifest.webmanifest' ||
+    pathname.startsWith('/icons/') ||
+    pathname.startsWith('/assets/')
+  );
+}
 
 function isSensitiveOrApiRequest(url) {
   if (url.origin !== self.location.origin) {
@@ -62,8 +73,31 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  if (!event.data) return;
+
+  if (event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
+    return;
+  }
+
+  if (event.data.type === 'CLEAR_USER_CACHES') {
+    event.waitUntil(
+      caches.keys().then(async (keys) => {
+        for (const key of keys) {
+          if (key !== CACHE_VERSION) {
+            await caches.delete(key);
+          } else {
+            const cache = await caches.open(key);
+            const requests = await cache.keys();
+            await Promise.all(
+              requests
+                .filter((req) => !isPublicSafePath(new URL(req.url).pathname))
+                .map((req) => cache.delete(req))
+            );
+          }
+        }
+      })
+    );
   }
 });
 
@@ -72,6 +106,11 @@ self.addEventListener('fetch', (event) => {
 
   // Only handle GET requests
   if (request.method !== 'GET') {
+    return;
+  }
+
+  // Never cache requests carrying auth headers or API keys
+  if (request.headers.has('Authorization') || request.headers.has('apikey')) {
     return;
   }
 

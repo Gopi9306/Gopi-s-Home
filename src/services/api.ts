@@ -303,6 +303,23 @@ async function handleResponse<T>(res: Response): Promise<T> {
   return res.json();
 }
 
+const inFlightMutations = new Map<string, Promise<unknown>>();
+
+async function runMutation<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('You are currently offline. Please reconnect before saving changes.');
+  }
+  const existing = inFlightMutations.get(key);
+  if (existing) {
+    return existing as Promise<T>;
+  }
+  const promise = fn().finally(() => {
+    inFlightMutations.delete(key);
+  });
+  inFlightMutations.set(key, promise);
+  return promise;
+}
+
 export const api = {
   // Curriculum
   async getCurriculum(): Promise<{
@@ -795,4 +812,39 @@ export const api = {
     });
     return handleResponse<{ success: boolean; phaseProject: PhaseProjectItem }>(res);
   },
+
+  // App Mode Settings (Development Mode & Maintenance Mode)
+  async getAppSettings(): Promise<AppModeSettings> {
+    const res = await fetch('/api/db/app-settings', {
+      cache: 'no-store',
+      headers: {
+        'Cache-Control': 'no-cache',
+        ...getAuthHeader(),
+      },
+    });
+    return handleResponse<AppModeSettings>(res);
+  },
+
+  async updateAppSettings(payload: {
+    development_mode: boolean;
+    maintenance_mode: boolean;
+    announcement_message: string;
+  }): Promise<{ success: boolean; settings: AppModeSettings }> {
+    return runMutation('PUT:/api/db/app-settings', async () => {
+      const res = await fetch('/api/db/app-settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
+        body: JSON.stringify(payload),
+      });
+      return handleResponse<{ success: boolean; settings: AppModeSettings }>(res);
+    });
+  },
 };
+
+export interface AppModeSettings {
+  development_mode: boolean;
+  maintenance_mode: boolean;
+  announcement_message: string;
+  updated_at: string;
+  updated_by?: string | null;
+}
