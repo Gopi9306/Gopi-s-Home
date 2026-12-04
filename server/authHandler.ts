@@ -1,5 +1,6 @@
 import { IncomingMessage, ServerResponse } from 'http';
 import { authenticateWithPassword, validateSession, revokeToken } from './authService.js';
+import { getAppSettings } from './db.js';
 
 export async function handleAuthRequest(
   req: IncomingMessage,
@@ -44,6 +45,21 @@ export async function handleAuthRequest(
         return true;
       }
 
+      if (role === 'professor') {
+        const appSettings = await getAppSettings();
+        if (appSettings.development_mode) {
+          res.statusCode = 403;
+          res.end(
+            JSON.stringify({
+              success: false,
+              code: 'DEVELOPER_MODE_ACTIVE',
+              error: 'Website Under Development – Professor login is temporarily unavailable. Please try again later.',
+            })
+          );
+          return true;
+        }
+      }
+
       const result = await authenticateWithPassword(role, body.password);
 
       if (!result.success) {
@@ -66,6 +82,14 @@ export async function handleAuthRequest(
     }
   }
 
+  // Route: GET /api/auth/mode (Public safe flag for login page notification)
+  if (req.method === 'GET' && url === '/api/auth/mode') {
+    const appSettings = await getAppSettings();
+    res.statusCode = 200;
+    res.end(JSON.stringify({ development_mode: Boolean(appSettings.development_mode) }));
+    return true;
+  }
+
   // Route: GET /api/auth/session
   if (req.method === 'GET' && url.startsWith('/api/auth/session')) {
     const authHeader = req.headers['authorization'];
@@ -77,6 +101,22 @@ export async function handleAuthRequest(
       res.statusCode = 401;
       res.end(JSON.stringify({ valid: false, error: validation.error }));
       return true;
+    }
+
+    if (validation.user?.role === 'professor') {
+      const appSettings = await getAppSettings();
+      if (appSettings.development_mode) {
+        if (token) revokeToken(token);
+        res.statusCode = 403;
+        res.end(
+          JSON.stringify({
+            valid: false,
+            code: 'DEVELOPER_MODE_ACTIVE',
+            error: 'Website Under Development – Professor login is temporarily unavailable. Please try again later.',
+          })
+        );
+        return true;
+      }
     }
 
     res.statusCode = 200;

@@ -13,9 +13,11 @@ interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  isDeveloperMode: boolean;
   login: (role: UserRole, password: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   validateServerSession: () => Promise<boolean>;
+  refreshDeveloperMode: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -26,6 +28,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isDeveloperMode, setIsDeveloperMode] = useState<boolean>(false);
+
+  const refreshDeveloperMode = useCallback(async (): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/auth/mode', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        const active = Boolean(data.development_mode);
+        setIsDeveloperMode(active);
+        return active;
+      }
+    } catch {
+      // Ignore network errors on mode check
+    }
+    return false;
+  }, []);
 
   /**
    * Server-side Session Validation
@@ -36,20 +54,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!currentToken) {
       setUser(null);
       setToken(null);
+      await refreshDeveloperMode();
       setIsLoading(false);
       return false;
     }
 
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+
     try {
-      const response = await fetch('/api/auth/session', {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${currentToken}`,
-        },
-      });
+      const [response] = await Promise.all([
+        fetch('/api/auth/session', {
+          method: 'GET',
+          cache: 'no-store',
+          signal: controller.signal,
+          headers: {
+            Authorization: `Bearer ${currentToken}`,
+          },
+        }),
+        refreshDeveloperMode(),
+      ]);
 
       if (!response.ok) {
-        // Token is invalid, expired, or forged
+        try {
+          const errData = await response.json();
+          if (errData?.code === 'DEVELOPER_MODE_ACTIVE') {
+            setIsDeveloperMode(true);
+          }
+        } catch {
+          // Ignore non-JSON error body
+        }
+        // Token is invalid, expired, forged, or blocked by Developer Mode
         localStorage.removeItem(TOKEN_KEY);
         setUser(null);
         setToken(null);
@@ -72,19 +107,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch (err) {
       console.error('[AuthContext] Session validation error:', err);
-      // In case of network error, do not trust untrusted storage
       localStorage.removeItem(TOKEN_KEY);
       setUser(null);
       setToken(null);
       setIsLoading(false);
       return false;
+    } finally {
+      window.clearTimeout(timeoutId);
     }
-  }, []);
+  }, [refreshDeveloperMode]);
 
   // Run server-side validation on app mount
   useEffect(() => {
     validateServerSession();
   }, [validateServerSession]);
+
+  // Listen for forced session invalidation (e.g. 401 or DEVELOPER_MODE_ACTIVE from API)
+  useEffect(() => {
+    const handleForceLogout = (event: Event) => {
+      const detail = (event as CustomEvent<{ developerMode?: boolean }>).detail;
+      localStorage.removeItem(TOKEN_KEY);
+      setUser(null);
+      setToken(null);
+      if (detail?.developerMode) {
+        setIsDeveloperMode(true);
+      }
+    };
+    window.addEventListener('gopis-home:force-logout', handleForceLogout);
+    return () => window.removeEventListener('gopis-home:force-logout', handleForceLogout);
+  }, []);
 
   /**
    * Password-Only Login
@@ -116,6 +167,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const data = await response.json();
 
       if (!response.ok || !data.success) {
+        if (data?.code === 'DEVELOPER_MODE_ACTIVE') {
+          setIsDeveloperMode(true);
+        }
         return {
           success: false,
           error: data.error || (role === 'owner' ? 'Incorrect owner password' : 'Incorrect professor password'),
@@ -177,9 +231,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         token,
         isAuthenticated: !!user && !!token,
         isLoading,
+        isDeveloperMode,
         login,
         logout,
         validateServerSession,
+        refreshDeveloperMode,
       }}
     >
       {children}

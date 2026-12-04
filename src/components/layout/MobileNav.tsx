@@ -3,18 +3,18 @@ import { NavLink } from 'react-router-dom';
 import {
   X,
   Cloud,
-  LogOut,
   MoreHorizontal
 } from 'lucide-react';
 import { OWNER_NAV_SECTIONS, PROFESSOR_NAV_SECTIONS, NavItem } from './Sidebar';
 import { useAuth } from '../../context/AuthContext';
+import { SignOutButton } from '../auth/SignOutButton';
 
-const OWNER_PRIMARY_PATHS = ['/home', '/learning-path', '/my-skills', '/projects'];
-const PROFESSOR_PRIMARY_PATHS = ['/professor/dashboard', '/learning-path', '/projects', '/my-skills'];
+const OWNER_PRIMARY_PATHS = ['/home', '/learning-path', '/my-skills', '/progress'];
+const PROFESSOR_PRIMARY_PATHS = ['/professor/dashboard', '/learning-path', '/projects', '/progress'];
 
 export const MobileNav: React.FC = () => {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const isOwner = user?.role === 'owner';
 
   const allItems: NavItem[] = (isOwner ? OWNER_NAV_SECTIONS : PROFESSOR_NAV_SECTIONS).flatMap(
@@ -29,13 +29,6 @@ export const MobileNav: React.FC = () => {
   const secondaryItems = allItems.filter((item) => !primaryPaths.includes(item.path));
 
   const closeMore = () => setIsMoreOpen(false);
-
-  const handleLogout = async () => {
-    closeMore();
-    const role = user?.role;
-    await logout();
-    window.location.href = role === 'owner' ? '/owner' : '/';
-  };
 
   return (
     <>
@@ -154,14 +147,7 @@ export const MobileNav: React.FC = () => {
           })}
         </div>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-[6px] bg-[#1A1A1A] hover:bg-[#262626] text-xs font-medium text-[#FFFFFF] border border-[#2B2B2B] transition-colors"
-        >
-          <LogOut size={14} />
-          <span>Sign Out</span>
-        </button>
+        <SignOutButton variant="mobile" onBeforeOpen={closeMore} />
       </div>
     </>
   );

@@ -104,7 +104,7 @@ export const OwnerModeSettingsCard: React.FC = () => {
                 </span>
               </div>
               <p className="text-xs text-[#525252] leading-relaxed">
-                Shows a subtle update banner to professors while keeping the workspace accessible.
+                Blocks professor login and active professor sessions while you update or test the app.
               </p>
             </div>
 

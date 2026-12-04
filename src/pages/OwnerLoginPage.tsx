@@ -14,6 +14,27 @@ export const OwnerLoginPage: React.FC = () => {
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Set page title to "My Login" and restore on unmount
+  React.useEffect(() => {
+    const previousTitle = document.title;
+    document.title = "My Login — Gopi's Home";
+    return () => {
+      document.title = previousTitle;
+    };
+  }, []);
+
+  // Hidden keyboard shortcut: Ctrl+Shift+P or Alt+P navigates back to /
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey && e.shiftKey && (e.key === 'P' || e.key === 'p')) || (e.altKey && (e.key === 'p' || e.key === 'P'))) {
+        e.preventDefault();
+        navigate('/');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [navigate]);
+
   // If already authenticated as owner, redirect directly to owner dashboard
   if (!isLoading && isAuthenticated && user?.role === 'owner') {
     return <Navigate to="/owner/dashboard" replace />;
@@ -39,27 +60,6 @@ export const OwnerLoginPage: React.FC = () => {
       setError(result.error || 'Incorrect owner password. Access denied.');
     }
   };
-
-  // Set page title to "My Login" and restore on unmount
-  React.useEffect(() => {
-    const previousTitle = document.title;
-    document.title = "My Login — Gopi's Home";
-    return () => {
-      document.title = previousTitle;
-    };
-  }, []);
-
-  // Hidden keyboard shortcut: Ctrl+Shift+P or Alt+P navigates back to /
-  React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey && e.shiftKey && (e.key === 'P' || e.key === 'p')) || (e.altKey && (e.key === 'p' || e.key === 'P'))) {
-        e.preventDefault();
-        navigate('/');
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [navigate]);
 
   return (
     <div className="min-h-screen bg-[#FFFFFF] flex flex-col justify-between">

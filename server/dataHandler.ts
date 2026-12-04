@@ -13,7 +13,7 @@ import {
   getAppSettings,
   updateAppSettings,
 } from './db.js';
-import { validateSession } from './authService.js';
+import { validateSession, revokeToken } from './authService.js';
 
 const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
 const UPLOAD_DIR = isServerless
@@ -98,6 +98,22 @@ export async function handleDataRequest(
   }
 
   const { role, id: userId } = session.user;
+
+  // Enforce Developer Mode on all backend data routes for professor sessions
+  if (role === 'professor') {
+    const appSettings = await getAppSettings();
+    if (appSettings.development_mode) {
+      if (token) revokeToken(token);
+      res.statusCode = 403;
+      res.end(
+        JSON.stringify({
+          error: 'Website Under Development – Professor login is temporarily unavailable. Please try again later.',
+          code: 'DEVELOPER_MODE_ACTIVE',
+        })
+      );
+      return true;
+    }
+  }
 
   try {
     // --------------------------------------------------------------------------

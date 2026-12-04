@@ -292,11 +292,20 @@ function getAuthHeader(): Record<string, string> {
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let errorDetail = 'API Request Failed';
+    let errorCode: string | undefined;
     try {
       const errJson = await res.json();
       errorDetail = errJson.error || errJson.message || errorDetail;
+      errorCode = errJson.code;
     } catch {
       errorDetail = `HTTP ${res.status}: ${res.statusText}`;
+    }
+    if (res.status === 401 || errorCode === 'DEVELOPER_MODE_ACTIVE') {
+      window.dispatchEvent(
+        new CustomEvent('gopis-home:force-logout', {
+          detail: { developerMode: errorCode === 'DEVELOPER_MODE_ACTIVE' },
+        })
+      );
     }
     throw new Error(errorDetail);
   }

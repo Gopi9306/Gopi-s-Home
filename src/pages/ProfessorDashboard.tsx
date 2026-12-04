@@ -36,8 +36,8 @@ export const ProfessorDashboard: React.FC = () => {
 
   // Active section tab for clean executive overview
   const [activeSection, setActiveSection] = useState<
-    'timeline' | 'curriculum' | 'labs' | 'projects' | 'skills' | 'assessments'
-  >('timeline');
+    'curriculum' | 'labs' | 'projects' | 'skills' | 'assessments'
+  >('curriculum');
 
   // Screenshot Preview Modal State
   const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
@@ -121,7 +121,6 @@ export const ProfessorDashboard: React.FC = () => {
   const skills = data?.skills || [];
   const assessments = data?.assessments || [];
   const reflections = data?.reflections || [];
-  const history = data?.history || [];
   const lastUpdatedFormatted = data?.lastUpdated
     ? new Date(data.lastUpdated).toLocaleString('en-US', {
         month: 'short',
@@ -199,7 +198,7 @@ export const ProfessorDashboard: React.FC = () => {
       )}
 
       {/* 2. EXECUTIVE METRIC SUMMARY TILES */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* Current Active Week & Day */}
         <Card className="border-[#E5E5E5]">
           <div className="text-[11px] font-mono uppercase text-[#737373] mb-1 flex items-center justify-between">
@@ -249,29 +248,11 @@ export const ProfessorDashboard: React.FC = () => {
             {githubEvidenceList.length} Repositories Submitted
           </span>
         </Card>
-
-        {/* Skills & Evaluated Grade */}
-        <Card className="border-[#E5E5E5]">
-          <div className="text-[11px] font-mono uppercase text-[#737373] mb-1 flex items-center justify-between">
-            <span>Competency Index</span>
-            <Award size={13} />
-          </div>
-          <div className="text-2xl font-bold font-mono text-[#111111]">
-            {data?.skillStats.avgProficiency || 0}%
-          </div>
-          <div className="text-xs font-mono text-[#444444] mt-1">
-            {data?.skillStats.levels['Advanced'] || 0} Adv, {data?.skillStats.levels['Intermediate'] || 0} Inter
-          </div>
-          <span className="text-[10px] font-mono text-[#737373] mt-2 block">
-            12 Engineering Domains Tracked
-          </span>
-        </Card>
       </div>
 
       {/* 3. SECTION NAVIGATION PILLS */}
       <div className="border-b border-[#E5E5E5] flex items-center gap-2 overflow-x-auto pb-3">
         {[
-          { key: 'timeline', label: `Timeline (${history.length})` },
           { key: 'curriculum', label: `Lessons (${daysCompleted}/${daysTotal})` },
           { key: 'labs', label: `Lab Reviews (${submissions.length})` },
           { key: 'projects', label: `Projects (${projects.length})` },
@@ -291,75 +272,6 @@ export const ProfessorDashboard: React.FC = () => {
           </button>
         ))}
       </div>
-
-      {/* =========================================================================
-          SECTION 1: CHRONOLOGICAL ACTIVITY TIMELINE
-          ========================================================================= */}
-      {activeSection === 'timeline' && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b border-[#E5E5E5]">
-            <div>
-              <h2 className="text-lg font-bold text-[#111111] flex items-center gap-2">
-                <Clock size={17} />
-                <span>Chronological Student Learning Timeline</span>
-              </h2>
-              <p className="text-xs text-[#737373]">
-                Full event stream of student progress, submissions, evaluations, and reflections
-              </p>
-            </div>
-            <span className="text-xs font-mono text-[#737373]">
-              {history.length} Events Logged
-            </span>
-          </div>
-
-          {history.length === 0 ? (
-            <EmptyState title="No activity yet" />
-          ) : (
-            <div className="relative pl-6 space-y-5 border-l-2 border-[#111111]">
-              {history.map((event, idx) => (
-                <div key={idx} className="relative group">
-                  {/* Dot */}
-                  <span className="absolute -left-[31px] top-1.5 w-3 h-3 rounded-full bg-[#111111] border-2 border-[#FFFFFF]" />
-
-                  <Card className="border-[#E5E5E5] hover:border-[#111111] transition-all p-4 space-y-2">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="code" size="sm" className="text-[10px]">
-                          {event.type.replace('_', ' ').toUpperCase()}
-                        </Badge>
-                        <h4 className="font-bold text-sm text-[#111111]">
-                          {event.title}
-                        </h4>
-                      </div>
-                      <span className="text-[11px] font-mono text-[#737373] shrink-0">
-                        {new Date(event.timestamp).toLocaleString()}
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-[#444444] font-mono">
-                      {event.subtitle}
-                    </p>
-
-                    {/* Event metadata links */}
-                    {event.metadata?.repo && (
-                      <a
-                        href={event.metadata.repo}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] font-mono text-[#111111] underline hover:text-[#555555] pt-1"
-                      >
-                        <Github size={11} />
-                        <span>Inspect Repository Artifact</span>
-                        <ExternalLink size={10} />
-                      </a>
-                    )}
-                  </Card>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
 
       {/* =========================================================================
           SECTION 2: DAILY STATUS (COMPLETED, IN-PROGRESS, PENDING)

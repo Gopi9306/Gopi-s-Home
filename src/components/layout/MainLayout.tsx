@@ -1,6 +1,6 @@
-import React from 'react';
-import { Outlet, Link } from 'react-router-dom';
-import { Wrench, Info } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { Outlet, Link, Navigate } from 'react-router-dom';
+import { Wrench } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { MobileNav } from './MobileNav';
 import { Header } from './Header';
@@ -16,10 +16,21 @@ export const MainLayout: React.FC = () => {
   const isProfessor = user?.role === 'professor';
   const isOwner = user?.role === 'owner';
 
+  // Immediately revoke professor session and redirect to login if Developer Mode is enabled
+  useEffect(() => {
+    if (isProfessor && settings.development_mode) {
+      logout();
+    }
+  }, [isProfessor, settings.development_mode, logout]);
+
   const handleProfessorLogout = async () => {
     await logout();
     window.location.href = '/';
   };
+
+  if (isProfessor && settings.development_mode) {
+    return <Navigate to="/" replace />;
+  }
 
   // Maintenance Mode: Hide normal professor application content & show maintenance screen
   if (isProfessor && settings.maintenance_mode) {
@@ -49,27 +60,6 @@ export const MainLayout: React.FC = () => {
           <Header />
           <main className="flex-1 p-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:p-8 lg:pb-8 max-w-7xl w-full mx-auto min-w-0">
             <PwaInstallPrompt />
-
-            {/* Subtle Development Banner for Professor users when Development Mode is ON */}
-            {isProfessor && settings.development_mode && (
-              <div
-                role="status"
-                aria-label="Development mode notice"
-                className="mb-4 rounded-xl border border-[#D4D4D4] bg-[#FAFAFA] px-4 py-3 flex items-start gap-3"
-              >
-                <Info size={16} className="text-[#111111] mt-0.5 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[#111111]">
-                    Application Update in Progress (Development Mode)
-                  </p>
-                  <p className="text-xs text-[#525252] mt-0.5">
-                    {settings.announcement_message?.trim()
-                      ? settings.announcement_message
-                      : 'The owner is actively updating content and features. You can continue reviewing normally.'}
-                  </p>
-                </div>
-              </div>
-            )}
 
             {/* Unobtrusive status indicator for Owner when Maintenance Mode is active */}
             {isOwner && settings.maintenance_mode && (

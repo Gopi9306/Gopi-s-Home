@@ -8,12 +8,13 @@ import {
   FolderGit2,
   Award,
   FileText,
+  BarChart3,
   Cloud,
-  LogOut,
   Shield,
   GraduationCap
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { SignOutButton } from '../auth/SignOutButton';
 
 interface SidebarProps {
   className?: string;
@@ -42,10 +43,11 @@ export const OWNER_NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: 'Portfolio',
+    title: 'Portfolio & Progress',
     items: [
       { name: 'Skills', shortName: 'Skills', path: '/my-skills', icon: Award },
       { name: 'Projects', shortName: 'Projects', path: '/projects', icon: FolderGit2 },
+      { name: 'Progress', shortName: 'Progress', path: '/progress', icon: BarChart3 },
     ],
   },
   {
@@ -70,21 +72,16 @@ export const PROFESSOR_NAV_SECTIONS: NavSection[] = [
       { name: 'Practical Labs', shortName: 'Labs', path: '/practical-labs', icon: Terminal },
       { name: 'Projects', shortName: 'Projects', path: '/projects', icon: FolderGit2 },
       { name: 'Skills', shortName: 'Skills', path: '/my-skills', icon: Award },
+      { name: 'Progress', shortName: 'Progress', path: '/progress', icon: BarChart3 },
       { name: 'Notes', shortName: 'Notes', path: '/my-notes', icon: FileText },
     ],
   },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({ className = '' }) => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const isOwner = user?.role === 'owner';
   const sections = isOwner ? OWNER_NAV_SECTIONS : PROFESSOR_NAV_SECTIONS;
-
-  const handleLogout = async () => {
-    const role = user?.role;
-    await logout();
-    window.location.href = role === 'owner' ? '/owner' : '/';
-  };
 
   return (
     <aside className={`w-64 bg-[#111111] text-[#FFFFFF] flex flex-col shrink-0 select-none border-r border-[#222222] ${className}`}>
@@ -162,14 +159,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ className = '' }) => {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-[4px] bg-[#1A1A1A] hover:bg-[#262626] text-xs font-medium text-[#D4D4D4] hover:text-[#FFFFFF] border border-[#2B2B2B] transition-colors"
-        >
-          <LogOut size={13} />
-          <span>Sign Out</span>
-        </button>
+        <SignOutButton variant="sidebar" />
       </div>
     </aside>
   );

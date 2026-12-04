@@ -8,13 +8,29 @@ import { useAuth } from '../context/AuthContext';
 
 export const ProfessorLoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { login, isAuthenticated, user, isLoading } = useAuth();
+  const { login, isAuthenticated, user, isLoading, isDeveloperMode, refreshDeveloperMode } = useAuth();
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // If already authenticated as professor, redirect directly to professor dashboard
-  if (!isLoading && isAuthenticated && user?.role === 'professor') {
+  React.useEffect(() => {
+    refreshDeveloperMode();
+  }, [refreshDeveloperMode]);
+
+  // Hidden keyboard shortcut: Ctrl+Shift+O or Alt+O navigates to /owner
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey && e.shiftKey && (e.key === 'O' || e.key === 'o')) || (e.altKey && (e.key === 'o' || e.key === 'O'))) {
+        e.preventDefault();
+        navigate('/owner');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [navigate]);
+
+  // If already authenticated as professor and Developer Mode is OFF, redirect directly to professor dashboard
+  if (!isLoading && isAuthenticated && user?.role === 'professor' && !isDeveloperMode) {
     return <Navigate to="/professor/dashboard" replace />;
   }
 
@@ -25,6 +41,10 @@ export const ProfessorLoginPage: React.FC = () => {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isDeveloperMode) {
+      setError('Website Under Development – Professor login is temporarily unavailable. Please try again later.');
+      return;
+    }
     if (!password.trim()) {
       setError('Password is required.');
       return;
@@ -43,18 +63,6 @@ export const ProfessorLoginPage: React.FC = () => {
       setError(result.error || 'Incorrect password. Access denied.');
     }
   };
-
-  // Hidden keyboard shortcut: Ctrl+Shift+O or Alt+O navigates to /owner
-  React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey && e.shiftKey && (e.key === 'O' || e.key === 'o')) || (e.altKey && (e.key === 'o' || e.key === 'O'))) {
-        e.preventDefault();
-        navigate('/owner');
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [navigate]);
 
   return (
     <div className="min-h-screen bg-[#FFFFFF] flex flex-col justify-between">
@@ -133,6 +141,16 @@ export const ProfessorLoginPage: React.FC = () => {
               <span>Encrypted Session</span>
             </div>
           </Card>
+
+          {isDeveloperMode && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="mt-3 p-3 rounded-[6px] border border-[#E5E5E5] bg-[#FAFAFA] text-xs text-[#111111] text-center leading-relaxed"
+            >
+              Website Under Development – Professor login is temporarily unavailable. Please try again later.
+            </div>
+          )}
         </div>
       </div>
 

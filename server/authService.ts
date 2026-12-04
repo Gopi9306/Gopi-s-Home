@@ -29,11 +29,22 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 })();
 
 // Server-only configuration - NEVER EXPOSED TO CLIENT
-const JWT_SECRET = process.env.JWT_SECRET || crypto.randomBytes(32).toString('hex');
-const TOKEN_EXPIRY_MS = 1000 * 60 * 60 * 8; // 8 hours session
+const JWT_SECRET =
+  process.env.JWT_SECRET ||
+  crypto
+    .createHash('sha256')
+    .update(
+      process.env.SUPABASE_SERVICE_ROLE_KEY ||
+        process.env.OWNER_PASSWORD ||
+        'gopis-home-local-session-secret'
+    )
+    .digest('hex');
+const INACTIVITY_EXPIRY_MS = 1000 * 60 * 60 * 24; // 24 hours inactivity expiration
+const TOKEN_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7; // 7 days max JWT ceiling
 
-// Revocation blacklist for logged-out tokens
+// Revocation blacklist & sliding inactivity tracking for sessions
 const revokedTokens = new Set<string>();
+const sessionLastActivity = new Map<string, number>();
 
 // Predefined server-side identity configurations
 export interface ServerIdentity {
@@ -131,13 +142,16 @@ function base64UrlDecode(str: string): string {
 
 export function signToken(payload: Omit<JWTPayload, 'iat' | 'exp' | 'aud' | 'jti'>): string {
   const now = Math.floor(Date.now() / 1000);
+  const jti = crypto.randomUUID();
   const fullPayload: JWTPayload = {
     ...payload,
-    jti: crypto.randomUUID(),
+    jti,
     iat: now,
-    exp: now + Math.floor(TOKEN_EXPIRY_MS / 1000),
+    exp: now + Math.floor(TOKEN_MAX_AGE_MS / 1000),
     aud: 'gopis-home-auth',
   };
+
+  sessionLastActivity.set(jti, Date.now());
 
   const header = { alg: 'HS256', typ: 'JWT' };
   const encodedHeader = base64UrlEncode(JSON.stringify(header));
@@ -189,6 +203,24 @@ export function verifyToken(token: string): JWTPayload | null {
       return null; // Expired
     }
 
+    // Enforce 24-hour inactivity expiration on the server
+    const jti = payload.jti;
+    if (jti) {
+      const lastActive = sessionLastActivity.get(jti);
+      if (lastActive !== undefined && Date.now() - lastActive > INACTIVITY_EXPIRY_MS) {
+        sessionLastActivity.delete(jti);
+        revokedTokens.add(token);
+        return null;
+      }
+      // If serverless instance restarted and map doesn't have jti yet, seed from iat
+      const baseline = lastActive ?? payload.iat * 1000;
+      if (Date.now() - baseline > INACTIVITY_EXPIRY_MS) {
+        revokedTokens.add(token);
+        return null;
+      }
+      sessionLastActivity.set(jti, Date.now());
+    }
+
     return payload;
   } catch {
     return null;
@@ -198,6 +230,17 @@ export function verifyToken(token: string): JWTPayload | null {
 export function revokeToken(token: string): void {
   if (token) {
     revokedTokens.add(token);
+    try {
+      const parts = token.split('.');
+      if (parts.length === 3) {
+        const payload = JSON.parse(base64UrlDecode(parts[1]));
+        if (payload?.jti) {
+          sessionLastActivity.delete(payload.jti);
+        }
+      }
+    } catch {
+      // Ignore malformed token on revoke
+    }
   }
 }
 
