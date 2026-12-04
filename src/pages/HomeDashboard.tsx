@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Calendar,
   CheckCircle2,
   ArrowRight,
   Clock,
@@ -18,11 +17,11 @@ import {
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
-import { ProgressBar } from '../components/ui/ProgressBar';
 import { Input } from '../components/ui/Input';
 import { PageHeader } from '../components/ui/PageHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 import { LoadingState } from '../components/ui/LoadingState';
+import { LearningCategoriesSection } from '../components/dashboard/LearningCategoriesSection';
 import { api, DailyTask, ProgressSummaryResponse } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -127,27 +126,12 @@ export const HomeDashboard: React.FC = () => {
   const todayLesson = progress?.todayLesson;
 
   const daysCompleted = summary?.daysCompleted || 0;
-  const daysTotal = summary?.daysTotal || 72;
-  const completionPct = progress?.completionPercentage || 0;
 
   const submissions = summary?.submissions || [];
-  const approvedExercises = submissions.filter((s) => s.status === 'approved').length;
-
-  const skills = summary?.skills || [];
-  const completedSkillsCount = skills.filter(
-    (s) => s.learning_status === 'Mastered' || s.proficiency_percentage >= 80
-  ).length;
-  const assessedSkillsCount = skills.filter((s) => s.proficiency_percentage > 0).length;
-
   const projects = summary?.projects || [];
   const phaseProjects = summary?.phaseProjects || [];
   const currentPhaseProject = phaseProjects.find((p) => p.week_id === currentWeek?.id);
   const completedProjects = summary?.projectStats?.completed || 0;
-  const githubReposCount =
-    summary?.separatedMetrics?.githubSubmissions ??
-    (phaseProjects.filter((pp) => pp.status === 'Submitted to GitHub' && Boolean(pp.github_url)).length +
-      projects.filter((p) => Boolean(p.github_url)).length);
-
   const activities = summary?.activities || [];
 
   // Derive clear next recommended action directly from DB state
@@ -204,13 +188,11 @@ export const HomeDashboard: React.FC = () => {
       {/* 1. Welcome Section */}
       <PageHeader
         title={isOwner ? 'Welcome back, Gopi.' : 'Student Learning Overview'}
-        description="See where you are, what is complete, and what to work on next."
+        description="See what you have completed, what you are learning now, and what to do next."
         actions={
           <div className="px-3 py-1.5 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] text-xs font-mono text-[#111111] flex items-center gap-2">
-            <Calendar size={13} />
-            <span>
-              Week {currentWeekNumber} of 12 • Day {currentDayNum} of {daysTotal}
-            </span>
+            <Compass size={13} />
+            <span>{currentWeek?.title || 'Linux System Administration'}</span>
           </div>
         }
       />
@@ -226,49 +208,6 @@ export const HomeDashboard: React.FC = () => {
           </button>
         </div>
       )}
-
-      {/* 2. Overall Learning Progress & Current Learning Phase */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card className="flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[#525252] mb-1.5">
-              <span>Overall Learning Progress</span>
-              <span>{daysCompleted} / {daysTotal} Days</span>
-            </div>
-            <div className="text-3xl font-bold font-mono text-[#111111] mb-3">
-              {completionPct}%
-            </div>
-          </div>
-          <ProgressBar value={completionPct} showPercent={false} size="md" />
-        </Card>
-
-        <Card className="flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between text-[11px] font-mono uppercase text-[#525252] mb-1.5">
-              <span className="flex items-center gap-1.5">
-                <Compass size={13} className="text-[#111111]" />
-                Current Learning Phase
-              </span>
-              <span>Week {currentWeekNumber} / 12</span>
-            </div>
-            <div className="text-lg font-bold text-[#111111] leading-snug mb-1">
-              {currentWeek?.title || 'Linux System Administration'}
-            </div>
-            <p className="text-xs text-[#525252] mb-3">
-              {currentWeek?.theme || 'Core Cloud & Systems Foundation'}
-            </p>
-          </div>
-          <div>
-            <div className="flex justify-between text-[11px] font-mono text-[#525252] mb-1">
-              <span>Phase Progress</span>
-              <span>
-                {currentWeek?.daysCompleted || 0} / {currentWeek?.daysTotal || 6} days ({currentWeek?.completionPercent || 0}%)
-              </span>
-            </div>
-            <ProgressBar value={currentWeek?.completionPercent || 0} showPercent={false} size="sm" />
-          </div>
-        </Card>
-      </section>
 
       {/* 3. Today's Learning Task & Next Recommended Action */}
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -382,40 +321,8 @@ export const HomeDashboard: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. Compact Non-Duplicated Progress Metrics */}
-      <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Card padding="sm" className="flex items-center justify-between">
-          <div>
-            <div className="text-[11px] font-mono text-[#525252]">Exercises</div>
-            <div className="text-base font-bold font-mono text-[#111111] mt-0.5">
-              {approvedExercises} / {submissions.length}
-            </div>
-          </div>
-          <span className="text-[11px] text-[#737373]">Approved / Submitted</span>
-        </Card>
-
-        <Card padding="sm" className="flex items-center justify-between">
-          <div>
-            <div className="text-[11px] font-mono text-[#525252]">Skills</div>
-            <div className="text-base font-bold font-mono text-[#111111] mt-0.5">
-              {completedSkillsCount} / {skills.length}
-            </div>
-          </div>
-          <span className="text-[11px] text-[#737373]">
-            {assessedSkillsCount === 0 ? 'Not started' : `${assessedSkillsCount} assessed`}
-          </span>
-        </Card>
-
-        <Card padding="sm" className="flex items-center justify-between">
-          <div>
-            <div className="text-[11px] font-mono text-[#525252]">GitHub</div>
-            <div className="text-base font-bold font-mono text-[#111111] mt-0.5">
-              {githubReposCount === 0 ? 'None' : `${githubReposCount} linked`}
-            </div>
-          </div>
-          <span className="text-[11px] text-[#737373]">Final projects</span>
-        </Card>
-      </section>
+      {/* 4. Five Learning Categories (Completed & In Progress, Zero Counts) */}
+      <LearningCategoriesSection summary={summary} />
 
       {/* 5. Recent Activity & Personal Checklist */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -467,9 +374,6 @@ export const HomeDashboard: React.FC = () => {
               <CheckSquare size={14} />
               <span>Daily Checklist</span>
             </h2>
-            <span className="text-xs font-mono text-[#525252]">
-              {tasks.filter((t) => t.status === 'completed').length} / {tasks.length} done
-            </span>
           </div>
 
           {taskError && (
