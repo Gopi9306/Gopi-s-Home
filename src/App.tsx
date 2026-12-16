@@ -11,6 +11,7 @@ import { ProfessorDashboard } from './pages/ProfessorDashboard';
 import { OwnerDashboard } from './pages/OwnerDashboard';
 import { HomeDashboard } from './pages/HomeDashboard';
 import { LearningPathPage } from './pages/LearningPathPage';
+import { DayExplorePage } from './pages/DayExplorePage';
 import { PracticalLabsPage } from './pages/PracticalLabsPage';
 import { ProjectsPage } from './pages/ProjectsPage';
 import { MySkillsPage } from './pages/MySkillsPage';
@@ -69,6 +70,14 @@ export const App: React.FC = () => {
               element={
                 <ProtectedRoute allowedRoles={['professor', 'owner']}>
                   <LearningPathPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/learning-path/day/:dayNumber/explore"
+              element={
+                <ProtectedRoute allowedRoles={['professor', 'owner']}>
+                  <DayExplorePage />
                 </ProtectedRoute>
               }
             />

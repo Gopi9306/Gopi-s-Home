@@ -13,6 +13,9 @@ export const Header: React.FC<HeaderProps> = ({ title }) => {
   const { user } = useAuth();
 
   const getSectionLabel = () => {
+    if (location.pathname.startsWith('/learning-path/day/') && location.pathname.endsWith('/explore')) {
+      return 'Explore';
+    }
     switch (location.pathname) {
       case '/home':
         return 'Home';

@@ -525,7 +525,10 @@ export const LearningPathPage: React.FC = () => {
                                 >
                                   {d.status}
                                 </Badge>
-                                <ArrowRight size={13} className="text-[#737373]" />
+                                <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#111111] font-medium">
+                                  <span className="hidden sm:inline">Explore</span>
+                                  <ArrowRight size={13} className="text-[#737373]" />
+                                </span>
                               </div>
                             </button>
                           );
