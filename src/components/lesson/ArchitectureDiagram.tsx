@@ -282,11 +282,11 @@ export const ArchitectureDiagram: React.FC<ArchitectureDiagramProps> = ({
                   {layer.title}
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+              <div className="flex flex-wrap sm:grid sm:grid-cols-3 gap-1.5">
                 {layer.nodes.map((node) => (
                   <div
                     key={node}
-                    className={`px-2 py-1 rounded-[4px] text-[11px] font-mono text-center truncate border ${
+                    className={`px-2 py-1 rounded-[4px] text-[10px] sm:text-[11px] font-mono text-center truncate border flex-1 min-w-[90px] ${
                       layer.accent
                         ? 'bg-[#262626] text-[#FFFFFF] border-[#3A3A3A]'
                         : 'bg-[#F5F5F5] text-[#111111] border-[#E5E5E5]'

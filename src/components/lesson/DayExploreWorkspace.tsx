@@ -49,6 +49,19 @@ export interface DayExploreWorkspaceProps {
 type WorkspaceTab = 'explore' | 'practice';
 type PracticeSubTab = 'checklist' | 'evidence' | 'reflections';
 
+const renderBoldInline = (text: string) => {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, i) =>
+    part.startsWith('**') && part.endsWith('**') ? (
+      <strong key={i} className="font-semibold text-[#111111]">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      <React.Fragment key={i}>{part}</React.Fragment>
+    )
+  );
+};
+
 export const DayExploreWorkspace: React.FC<DayExploreWorkspaceProps> = ({
   dayIdOrNumber,
   onClose,
@@ -452,127 +465,126 @@ export const DayExploreWorkspace: React.FC<DayExploreWorkspaceProps> = ({
         </div>
 
         {/* ===================================================================== */}
-        {/* COMPACT LESSON HEADER + EXPLORE / PRACTICE MODE SWITCHER */}
+        {/* SCROLLABLE WORKSPACE BODY (INCLUDES COMPACT HEADER ON MOBILE) */}
         {/* ===================================================================== */}
-        <div className="px-3.5 py-3 sm:px-5 border-b border-[#E5E5E5] bg-[#FFFFFF] shrink-0 space-y-2.5">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <Badge variant="code" size="sm">
-              DAY {day.global_day_number.toString().padStart(2, '0')} OF 72
-            </Badge>
-            <span className="text-[11px] font-mono text-[#737373] truncate max-w-[200px] sm:max-w-none">
-              Week {weekNum}: {week?.title}
-            </span>
-            <Badge
-              variant={
-                day.status === 'Completed'
-                  ? 'subtle'
-                  : day.status === 'In Progress'
-                  ? 'solid'
-                  : 'outline'
-              }
-              size="sm"
-            >
-              {day.status.toUpperCase()}
-            </Badge>
-            {!isOwner && (
-              <Badge variant="outline" size="sm" className="ml-auto">
-                <Lock size={10} className="mr-1" />
-                READ-ONLY
+        <div className="overflow-y-auto flex-1 min-h-0">
+          {/* COMPACT LESSON HEADER + EXPLORE / PRACTICE MODE SWITCHER */}
+          <div className="px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-[#E5E5E5] bg-[#FFFFFF] space-y-2">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <Badge variant="code" size="sm">
+                DAY {day.global_day_number.toString().padStart(2, '0')} OF 72
               </Badge>
-            )}
-            {isOwner && (
-              <span className="text-[11px] font-mono text-[#737373] hidden md:inline ml-auto">
-                {day.focus_area}
+              <span className="text-[11px] font-mono text-[#737373] truncate max-w-[180px] sm:max-w-none">
+                Week {weekNum}: {week?.title}
               </span>
+              <Badge
+                variant={
+                  day.status === 'Completed'
+                    ? 'subtle'
+                    : day.status === 'In Progress'
+                    ? 'solid'
+                    : 'outline'
+                }
+                size="sm"
+              >
+                {day.status.toUpperCase()}
+              </Badge>
+              {!isOwner && (
+                <Badge variant="outline" size="sm" className="ml-auto">
+                  <Lock size={10} className="mr-1" />
+                  READ-ONLY
+                </Badge>
+              )}
+              {isOwner && (
+                <span className="text-[11px] font-mono text-[#737373] hidden md:inline ml-auto">
+                  {day.focus_area}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-lg font-bold tracking-tight text-[#111111] leading-snug">
+                  {day.title}
+                </h1>
+                <p className="text-xs text-[#525252] mt-0.5 line-clamp-2">
+                  {day.learning_objective}
+                </p>
+              </div>
+
+              {/* Primary Workspace Mode Tabs */}
+              <div
+                role="tablist"
+                aria-label="Lesson workspace view"
+                className="inline-flex p-0.5 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] shrink-0 self-start sm:self-center"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={workspaceTab === 'explore'}
+                  onClick={() => setWorkspaceTab('explore')}
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-[4px] text-xs font-mono font-medium transition-colors flex items-center gap-1.5 ${
+                    workspaceTab === 'explore'
+                      ? 'bg-[#111111] text-[#FFFFFF]'
+                      : 'text-[#525252] hover:text-[#111111]'
+                  }`}
+                >
+                  <BookOpen size={12} />
+                  <span>Explore</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={workspaceTab === 'practice'}
+                  onClick={() => setWorkspaceTab('practice')}
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-[4px] text-xs font-mono font-medium transition-colors flex items-center gap-1.5 ${
+                    workspaceTab === 'practice'
+                      ? 'bg-[#111111] text-[#FFFFFF]'
+                      : 'text-[#525252] hover:text-[#111111]'
+                  }`}
+                >
+                  <ClipboardCheck size={12} />
+                  <span>Practice &amp; Evidence</span>
+                  {submissions.length > 0 && (
+                    <span className="text-[10px] opacity-80">({submissions.length})</span>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* 4 Compact Section Selector Pills (shown in Explore view) */}
+            {workspaceTab === 'explore' && (
+              <div
+                role="tablist"
+                aria-label="Explore learning sections"
+                className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-0.5"
+              >
+                {sections.map((sec, idx) => {
+                  const Icon = sec.icon;
+                  const isActive = activeSection === idx;
+                  return (
+                    <button
+                      key={sec.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveSection(idx)}
+                      className={`px-2 py-1.5 rounded-[6px] border text-left text-[10px] sm:text-[11px] font-mono leading-tight transition-colors flex items-center gap-1.5 min-w-0 ${
+                        isActive
+                          ? 'bg-[#111111] text-[#FFFFFF] border-[#111111] font-semibold'
+                          : 'bg-[#FAFAFA] text-[#404040] border-[#E5E5E5] hover:border-[#111111] hover:text-[#111111]'
+                      }`}
+                    >
+                      <Icon size={12} className="shrink-0" />
+                      <span>{sec.shortLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-bold tracking-tight text-[#111111] leading-snug">
-                {day.title}
-              </h1>
-              <p className="text-xs text-[#525252] mt-0.5 line-clamp-2">
-                {day.learning_objective}
-              </p>
-            </div>
-
-            {/* Primary Workspace Mode Tabs */}
-            <div
-              role="tablist"
-              aria-label="Lesson workspace view"
-              className="inline-flex p-0.5 bg-[#F5F5F5] border border-[#E5E5E5] rounded-[6px] shrink-0 self-start sm:self-center"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={workspaceTab === 'explore'}
-                onClick={() => setWorkspaceTab('explore')}
-                className={`px-3 py-1.5 rounded-[4px] text-xs font-mono font-medium transition-colors flex items-center gap-1.5 ${
-                  workspaceTab === 'explore'
-                    ? 'bg-[#111111] text-[#FFFFFF]'
-                    : 'text-[#525252] hover:text-[#111111]'
-                }`}
-              >
-                <BookOpen size={12} />
-                <span>Explore</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={workspaceTab === 'practice'}
-                onClick={() => setWorkspaceTab('practice')}
-                className={`px-3 py-1.5 rounded-[4px] text-xs font-mono font-medium transition-colors flex items-center gap-1.5 ${
-                  workspaceTab === 'practice'
-                    ? 'bg-[#111111] text-[#FFFFFF]'
-                    : 'text-[#525252] hover:text-[#111111]'
-                }`}
-              >
-                <ClipboardCheck size={12} />
-                <span>Practice &amp; Evidence</span>
-                {submissions.length > 0 && (
-                  <span className="text-[10px] opacity-80">({submissions.length})</span>
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* 4 Compact Section Selector Pills (shown in Explore view) */}
-          {workspaceTab === 'explore' && (
-            <div
-              role="tablist"
-              aria-label="Explore learning sections"
-              className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1"
-            >
-              {sections.map((sec, idx) => {
-                const Icon = sec.icon;
-                const isActive = activeSection === idx;
-                return (
-                  <button
-                    key={sec.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    onClick={() => setActiveSection(idx)}
-                    className={`px-2.5 py-1.5 rounded-[6px] border text-left text-[11px] font-mono transition-colors flex items-center gap-1.5 min-w-0 ${
-                      isActive
-                        ? 'bg-[#111111] text-[#FFFFFF] border-[#111111] font-semibold'
-                        : 'bg-[#FAFAFA] text-[#404040] border-[#E5E5E5] hover:border-[#111111] hover:text-[#111111]'
-                    }`}
-                  >
-                    <Icon size={12} className="shrink-0" />
-                    <span className="truncate">{sec.shortLabel}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* ===================================================================== */}
-        {/* COMPACT BODY: MINIMAL SCROLLING CENTRED CONTENT */}
-        {/* ===================================================================== */}
-        <div className="p-3.5 sm:p-5 overflow-y-auto space-y-4 text-[#111111] flex-1 min-h-0">
+          <div className="p-3.5 sm:p-5 space-y-4 text-[#111111]">
           {successMessage && (
             <div className="p-2.5 bg-[#111111] text-[#FFFFFF] rounded-[6px] text-xs font-mono flex items-center gap-2">
               <CheckCircle2 size={14} className="shrink-0" />
@@ -601,7 +613,7 @@ export const DayExploreWorkspace: React.FC<DayExploreWorkspaceProps> = ({
                         Architectural Breakdown
                       </span>
                       <p className="text-xs text-[#404040] leading-relaxed whitespace-pre-line">
-                        {day.technical_explanation || day.learning_objective}
+                        {renderBoldInline(day.technical_explanation || day.learning_objective || '')}
                       </p>
                     </div>
 
@@ -1289,21 +1301,23 @@ export const DayExploreWorkspace: React.FC<DayExploreWorkspaceProps> = ({
               )}
             </div>
           )}
+          </div>
         </div>
 
         {/* ===================================================================== */}
         {/* COMPACT BOTTOM ACTION BAR */}
         {/* ===================================================================== */}
-        <div className="px-3 py-2.5 sm:px-4 border-t border-[#E5E5E5] flex flex-wrap items-center justify-between gap-2 bg-[#FAFAFA] shrink-0">
-          <div className="flex items-center gap-2 flex-wrap">
+        <div className="px-3 py-2 sm:px-4 sm:py-2.5 border-t border-[#E5E5E5] flex flex-wrap items-center justify-between gap-1.5 bg-[#FAFAFA] shrink-0">
+          <div className="flex items-center gap-1.5 flex-wrap">
             {isOwner ? (
               <>
                 <Button
                   variant={day.status === 'Completed' ? 'outline' : 'primary'}
                   size="sm"
-                  icon={<CheckCircle2 size={14} />}
+                  icon={<CheckCircle2 size={13} />}
                   onClick={() => handleUpdateStatus('Completed')}
                   disabled={isUpdatingStatus}
+                  className="text-[11px] px-2.5 py-1.5"
                 >
                   {day.status === 'Completed' ? 'Marked Completed' : 'Complete Day Lesson'}
                 </Button>
@@ -1312,6 +1326,7 @@ export const DayExploreWorkspace: React.FC<DayExploreWorkspaceProps> = ({
                   size="sm"
                   onClick={() => handleUpdateStatus('In Progress')}
                   disabled={isUpdatingStatus || day.status === 'In Progress'}
+                  className="text-[11px] px-2 py-1.5 hidden sm:inline-flex"
                 >
                   Set In Progress
                 </Button>
@@ -1321,21 +1336,21 @@ export const DayExploreWorkspace: React.FC<DayExploreWorkspaceProps> = ({
                     size="sm"
                     onClick={() => handleUpdateStatus('Not Started')}
                     disabled={isUpdatingStatus}
-                    className="text-[#737373]"
+                    className="text-[#737373] text-[11px] px-2 py-1.5"
                   >
-                    Reset Status
+                    Reset
                   </Button>
                 )}
               </>
             ) : (
-              <span className="text-xs text-[#737373] italic font-mono flex items-center gap-1.5">
+              <span className="text-[11px] text-[#737373] italic font-mono flex items-center gap-1.5">
                 <Lock size={12} />
                 Faculty Observer View (Read-Only)
               </span>
             )}
           </div>
 
-          <Button variant="outline" size="sm" onClick={onClose}>
+          <Button variant="outline" size="sm" onClick={onClose} className="text-[11px] px-2.5 py-1.5">
             Return to Roadmap
           </Button>
         </div>
